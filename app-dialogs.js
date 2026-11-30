@@ -110,6 +110,14 @@ function TransitSheet(p){
       carrier: "", code: "", seat: "", fromCode: "", toCode: "", flex: false, flexTouched: false, ticket: null});
   var v = f[0], set = f[1];
   var step = React.useState(p.step || 0), err = React.useState(""), dir = React.useState("forward");
+  /* "Harcamalara ekle" işaretliyse bilet fiyatı zorunlu */
+  var amtErr = React.useState(""), amtRef = React.useRef(null);
+  function priceMissing(){ return v.addExp && !(D.parseAmount(v.amount) > 0); }
+  function askPrice(){
+    amtErr[1]("Bilet fiyatını yaz ya da “Harcamalara ekle” işaretini kaldır.");
+    setTimeout(function(){ var el = amtRef.current && amtRef.current.querySelector("input"); if(el){ el.focus(); el.scrollIntoView({block: "nearest", behavior: "smooth"}); } }, 80);
+    if(A.haptic) A.haptic();
+  }
   var flexOk = A.canFlex(v.mode), flex = flexOk && v.flex;
   /* bilet bilgileri katlanır: doluysa açık başlar */
   var tkOpen = React.useState(true), moreOpen = React.useState(!!(it && (it.note || it.link)));
@@ -117,10 +125,12 @@ function TransitSheet(p){
   if(v.mode === "border" && !v.dest) title = v.origin ? v.origin + " sınırı" : "Sınır geçişi";
   function next(){
     if(step[0] === 1 && (!v.origin.trim() || (v.mode !== "border" && !v.dest.trim()))){ err[1](v.mode === "border" ? "Sınır kapısının adını yaz." : "Nereden ve nereye yaz."); return; }
+    if(step[0] === 2 && priceMissing()){ askPrice(); return; }
     err[1](""); dir[1]("forward"); if(step[0] < 3) step[1](step[0] + 1); else save();
   }
   function back(){ dir[1]("back"); if(step[0] > 0) step[1](step[0] - 1); else ask(); }
   function save(){
+    if(priceMissing()){ dir[1]("back"); step[1](2); askPrice(); return; }
     var x = it || {id: D.uid("u"), cat: "ulasim"};
     x.cat = "ulasim"; x.mode = v.mode; x.origin = D.str(v.origin.trim(), 80); x.dest = D.str(v.dest.trim(), 80);
     x.title = D.str(it && v.title && v.title !== (parts ? parts.join(" → ") : "") && v.title !== title && !/→/.test(v.title) ? v.title : title, 160);
@@ -184,11 +194,12 @@ function TransitSheet(p){
           h(TicketFile, {value: v.ticket, onChange: function(x){ set("ticket", x); }})))),
       /* 2) harcama: başlıksız, bilet kartının hemen altında; fiyat işaretin altında */
       h("div", {className: "app-tgroup app-tgroup--tight"},
-        h(T.Checkbox, {label: "Harcamalara ekle", checked: v.addExp, strong: true, onChange: function(x){ set("addExp", x); }}),
-        h(A.Expand, {open: v.addExp}, h("div", {className: "app-expwith__field app-nolabel"},
+        h(T.Checkbox, {label: "Harcamalara ekle", checked: v.addExp, strong: true, onChange: function(x){ set("addExp", x); if(!x) amtErr[1](""); }}),
+        h(A.Expand, {open: v.addExp}, h("div", {ref: amtRef, className: "app-expwith__field app-nolabel" + (amtErr[0] ? " is-invalid" : "")},
           h(T.MoneyField, {label: "Bilet fiyatı", placeholder: "Bilet fiyatı", value: v.amount, currency: v.currency, currencies: D.curList(t), autoFocus: p.step === 2 && !A.isPhone,
-            onChange: function(o){ set({amount: o.value, currency: o.currency}); }}),
-          h("p", {className: "app-hint"}, h(T.Icon, {name: "info", size: 14}), "Gidiş-dönüş tek biletse toplamı yaz.")))),
+            onChange: function(o){ set({amount: o.value, currency: o.currency}); if(amtErr[0] && D.parseAmount(o.value) > 0) amtErr[1](""); }}),
+          amtErr[0] ? h("p", {className: "body-sm tp-field__error app-hint", role: "alert"}, h(T.Icon, {name: "warning", size: 14}), amtErr[0])
+            : h("p", {className: "app-hint"}, h(T.Icon, {name: "info", size: 14}), "Gidiş-dönüş tek biletse toplamı yaz.")))),
       /* 3) ek bilgiler: katlanır */
       h("div", {className: "app-tkfold app-tkfold--plain" + (moreOpen[0] ? " is-open" : "")},
         h("button", {type: "button", className: "app-tkfold__head", "aria-expanded": moreOpen[0] ? "true" : "false", "aria-controls": "tk-more", onClick: function(){ moreOpen[1](!moreOpen[0]); }},
@@ -203,7 +214,7 @@ function TransitSheet(p){
   else {
     var amount = v.addExp ? D.parseAmount(v.amount) : 0;
     var rows = [["route", D.MODES[v.mode], title], ["calendar", "Gün ve saat", A.dayLabel(t, v.day, true) + (v.time ? ", " + v.time : "") + (v.end ? " → " + v.end : "")],
-      ["cash", "Bilet fiyatı", amount ? D.fmtMoney(amount, v.currency) + ", Harcamalar'a eklenecek" : (v.addExp ? "Fiyat girilmedi" : "Harcamalara eklenmeyecek")], ["calendar", "Plan", "Günün planında saatine göre yerine oturur"]];
+      ["cash", "Bilet fiyatı", amount ? D.fmtMoney(amount, v.currency) + ", Harcamalar'a eklenecek" : "Harcamalara eklenmeyecek"], ["calendar", "Plan", "Günün planında saatine göre yerine oturur"]];
     if(v.duration) rows.splice(2, 0, ["clock", "Süre", v.duration]);
     var tk = [v.carrier, v.code, v.seat].map(function(x){ return String(x || "").trim(); }).filter(Boolean).join(", ");
     if(flex) rows.splice(1, 0, ["car", "Saati esnek", "Ulaşım'da sade satır olarak görünür"]);
