@@ -1229,3 +1229,14 @@ a{color:var(--foreground-secondary)}
 .app-tkfold--plain .app-tkfold__ic{width:36px;height:36px;border-radius:11px;background:var(--background-sunken);color:var(--foreground-weak)}
 .app-tkfold--plain .app-tkfold__chev{color:var(--foreground-weak)}
 .app-tkfold--plain .app-tkfold__body .tp-input{background:var(--background)}
+/* saat kartı: satırlar, dokununca tekerlek açılır */
+.app-crows{border:1px solid var(--border);border-radius:16px;background:var(--background-raised);overflow:hidden}
+.app-crow+.app-crow{border-top:1px solid var(--border-weak)}
+.app-crow__head{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;padding:0 14px;border:0;background:none;color:var(--foreground);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.app-crow__label{flex:1;min-width:0;font:500 15px/20px var(--font-sans)}
+.app-crow__val{display:inline-flex;align-items:baseline;gap:4px;padding:5px 10px;border-radius:10px;background:var(--background-sunken);color:var(--foreground-weak);font:500 15px/20px var(--font-sans);font-variant-numeric:tabular-nums}
+.app-crow__val.is-set{background:var(--background-primary-weak);color:var(--foreground-primary);font-weight:600}
+.app-crow__val small{font:600 11px var(--font-sans);opacity:.8}
+.app-crow__chev{flex:none;color:var(--foreground-weak);transition:transform var(--duration-base,.2s) var(--ease-standard,ease)}
+.app-crow.is-open .app-crow__chev{transform:rotate(180deg)}
+.app-crow__body{padding:4px 14px 14px}

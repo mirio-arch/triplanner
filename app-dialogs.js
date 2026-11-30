@@ -155,9 +155,10 @@ function TransitSheet(p){
     err[0] ? h("p", {className: "body-sm tp-field__error", role: "alert", style:{margin:0}}, err[0]) : null,
     A.isPhone ? h("div", {className: "tp-field"}, h("span", {className: "label tp-field__label"}, "Gün"), h(A.DayWheel, {t: t, id: "trdw", noPre: true, label: "Gün", value: v.day, onChange: function(x){ set("day", x); }}))
       : h(T.Select, {label: "Gün", value: v.day, options: dayOpts, onChange: function(x){ set("day", x); }}),
-    A.isPhone ? h(F, null,
-        h(A.ClockField, {id: "trk", label: v.mode === "plane" ? "Biniş saati" : "Kalkış saati", value: v.time, zones: A.tripZones(t), onChange: function(x){ set("time", x); }}),
-        h(A.ClockField, {id: "trv", label: v.mode === "plane" ? "İniş saati" : "Varış saati", optional: true, value: v.end, zones: A.tripZones(t), onChange: function(x){ set("end", x); }}))
+    A.isPhone ? h("div", {className: "tp-field"}, h("span", {className: "label tp-field__label"}, "Saatler"),
+        h(A.ClockRows, {zones: A.tripZones(t), rows: [
+          {id: "trk", label: v.mode === "plane" ? "Biniş" : "Kalkış", value: v.time, onChange: function(x){ set("time", x); }},
+          {id: "trv", label: v.mode === "plane" ? "İniş" : "Varış", optional: true, value: v.end, onChange: function(x){ set("end", x); }}]}))
       : h("div", {className: "app-two"},
       h(T.TextField, {label: v.mode === "plane" ? "Biniş saati" : "Kalkış saati", value: v.time, placeholder: "08:40", onChange: function(x){ set("time", x); }, hint: "Ülke saati farklıysa sonuna TR ya da GE yaz."}),
       h(T.TextField, {label: v.mode === "plane" ? "İniş saati" : "Varış saati", optional: true, value: v.end, placeholder: "11:00", onChange: function(x){ set("end", x); }})),

@@ -455,6 +455,30 @@ A.ClockField = function(p){
         p.extra || null)));
 };
 
+/* Birden çok saat tek kartta: her satırda etiket ve seçilen saat; dokununca tekerlek altında açılır (aynı anda biri) */
+A.ClockRows = function(p){
+  var zones = p.zones || [], first = p.rows.findIndex(function(r){ return !A.splitTime(r.value).clock && !r.optional; });
+  var open = React.useState(first), ever = React.useState(first > -1 ? [first] : []);
+  function toggle(i){ var on = open[0] === i; open[1](on ? -1 : i); if(!on && ever[0].indexOf(i) < 0) ever[1](ever[0].concat([i])); }
+  return h("div", {className: "app-crows"}, p.rows.map(function(r, i){
+    var sp = A.splitTime(r.value), on = open[0] === i, shown = sp.zone || (zones.length ? zones[zones.length - 1][0] : "");
+    function compose(clock, zone){ return clock ? sp.pre + clock + (zone ? " " + zone : "") : ""; }
+    return h("div", {key: r.id, className: "app-crow" + (on ? " is-open" : "")},
+      h("button", {type: "button", className: "app-crow__head", "aria-expanded": on ? "true" : "false", "aria-controls": r.id + "-p", onClick: function(){ toggle(i); }},
+        h("span", {className: "app-crow__label"}, r.label),
+        h("span", {className: "app-crow__val" + (sp.clock ? " is-set" : "")}, sp.clock ? sp.clock : (r.optional ? "Ekle" : "Seç"), sp.clock && sp.zone ? h("small", null, sp.zone) : null),
+        h(T.Icon, {name: "chevron-down", size: 18, className: "app-crow__chev"})),
+      h(A.Expand, {open: on}, ever[0].indexOf(i) > -1 ? h("div", {id: r.id + "-p", className: "app-crow__body app-timefield"},
+        h(A.TimeWheel, {id: r.id, value: sp.clock, onChange: function(x){ r.onChange(compose(x, sp.zone)); }}),
+        zones.length ? h("div", {className: "app-timefield__side"}, h("div", {className: "app-tzpick" + (sp.clock ? "" : " is-off")},
+          h("span", {className: "body-sm app-muted", id: r.id + "-zl"}, "Hangi ülkenin saati?"),
+          h("div", {className: "app-curseg", role: "radiogroup", "aria-labelledby": r.id + "-zl"}, zones.map(function(z){
+            return h("button", {key: z[0], type: "button", role: "radio", "aria-checked": shown === z[0] ? "true" : "false", "aria-label": z[1], title: z[1], disabled: !sp.clock,
+              onClick: function(){ r.onChange(compose(sp.clock, z[0])); }}, z[0]);
+          })))) : null) : null));
+  }));
+};
+
 /* Gün + saat yan yana tekerlekler (telefonda formlarda) */
 A.DayTimePick = function(p){
   return h("div", {className: "app-dtpick"},
