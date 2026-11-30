@@ -1116,34 +1116,10 @@ a{color:var(--foreground-secondary)}
 .app-pushpop__track{position:relative;z-index:1}
 .app-pushpop__scene{position:relative;height:236px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding-bottom:16px;box-sizing:border-box}
 .app-pushpop__glow{position:absolute;inset:-30%;background:radial-gradient(40% 30% at 50% 50%,rgba(255,255,255,.18),transparent 70%);animation:pp-glow 6s ease-in-out infinite alternate}
-.app-pushpop__clock{position:relative;font:300 44px/1 var(--font-sans);letter-spacing:-.02em;color:rgba(255,255,255,.92)}
-.app-pushpop__cards{position:relative;display:block;height:100px;width:calc(100% - 32px)}
-.app-pushpop__card{position:absolute;left:0;right:0;bottom:10px;transform-origin:50% 100%;display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border-radius:18px;background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#111426;box-shadow:0 10px 24px -12px rgba(8,10,40,.5);opacity:0;transform:translateY(34px) scale(.96)}
-.app-pushpop__card.is-n1{z-index:2}
-.app-pushpop__slide.is-seen .app-pushpop__card.is-n0{animation:pp-drop .8s cubic-bezier(.22,1.15,.36,1) .5s both}
-.app-pushpop__slide.is-seen .app-pushpop__card.is-n0.is-under{animation:pp-drop .8s cubic-bezier(.22,1.15,.36,1) .5s both,pp-under .7s cubic-bezier(.22,1,.36,1) 2.4s forwards}
-.app-pushpop__slide.is-seen .app-pushpop__card.is-n1{animation:pp-drop .8s cubic-bezier(.22,1.15,.36,1) 2.4s both}
-.app-pushpop__icon{border-radius:8px !important;margin-top:1px}
-.app-pushpop__ctext{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
-.app-pushpop__ctitle{display:flex;gap:6px;font:600 13px/17px var(--font-sans)}
-.app-pushpop__now{margin-left:auto;font-weight:400;color:rgba(17,20,38,.5)}
-.app-pushpop__cbody{font:400 13px/17px var(--font-sans);color:rgba(17,20,38,.82);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 /* hatırlatma: uçak izini bırakarak geçer */
-.app-pushpop__flight{position:absolute;left:0;right:0;top:92px;height:40px}
-.app-pushpop__trail{position:absolute;left:8%;right:8%;top:50%;height:0;border-top:2px dashed rgba(255,255,255,.45);transform-origin:left center;transform:scaleX(0)}
-.app-pushpop__plane{position:absolute;left:8%;top:50%;margin-top:-13px;color:#fff;transform:translateX(-50%) rotate(45deg)}
-.app-pushpop__plane .tp-icon{--tp-duo:currentColor}
-.app-pushpop__slide.is-seen .app-pushpop__trail{animation:pp-trail 2.6s cubic-bezier(.45,0,.2,1) .2s both}
-.app-pushpop__slide.is-seen .app-pushpop__plane{animation:pp-fly 2.6s cubic-bezier(.45,0,.2,1) .2s both}
-@keyframes pp-drop{from{opacity:0;transform:translateY(34px) scale(.96)}to{opacity:1;transform:none}}
-@keyframes pp-under{from{opacity:1;transform:none}to{opacity:.72;transform:translateY(9px) scale(.92)}}
 @keyframes pp-glow{from{transform:translate(-6%,-4%)}to{transform:translate(6%,5%)}}
-@keyframes pp-trail{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes pp-fly{from{left:8%}to{left:92%}}
 @media (prefers-reduced-motion:reduce){
-  .app-pushpop__card{opacity:1;transform:none}
-  .app-pushpop__slide.is-seen .app-pushpop__card,.app-pushpop__glow,.app-pushpop__slide.is-seen .app-pushpop__trail,.app-pushpop__slide.is-seen .app-pushpop__plane{animation:none}
-  .app-pushpop__trail{transform:none}.app-pushpop__plane{left:92%}
+  .app-pushpop__glow{animation:none}
 }
 /* ulaşım ayrıntıları: üç net bölüm; bilet kartı renkli ve katlanır */
 .app-tsteps{display:flex;flex-direction:column;gap:28px}
@@ -1171,3 +1147,59 @@ a{color:var(--foreground-secondary)}
 .tp-check__box{width:20px;height:20px;border-radius:6px}
 .tp-check{gap:10px}
 .tp-check>.tp-check__box{margin-top:3px}
+
+/* bildirim izni sahneleri: 1) sohbet balonları */
+.pp-chat{display:flex;flex-direction:column;gap:8px;width:calc(100% - 32px);padding-bottom:2px}
+.pp-msg{display:flex;align-items:flex-end;gap:8px;opacity:0;transform:translateY(14px) scale(.96)}
+.pp-in{justify-content:flex-start;transform-origin:0 100%}
+.pp-out{justify-content:flex-end;transform-origin:100% 100%}
+.pp-av{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#5ee0f5;color:#0b1030;font:700 12px var(--font-sans)}
+.pp-av--m{background:#f0abfc}
+.pp-bub{display:flex;flex-direction:column;max-width:74%;padding:7px 12px;border-radius:18px;font:400 13px/18px var(--font-sans);background:rgba(255,255,255,.93);color:#111426;box-shadow:0 8px 18px -12px rgba(8,10,40,.6)}
+.pp-in .pp-bub{border-bottom-left-radius:6px}
+.pp-out .pp-bub{border-bottom-right-radius:6px;background:linear-gradient(135deg,#a5b4fc,#c4b5fd);color:#1e1b4b}
+.pp-bub b{font:600 11px/14px var(--font-sans);color:#4f46e5}
+.pp-slot{display:grid}
+.pp-slot>*{grid-area:1/1}
+.pp-typing{flex-direction:row;gap:4px;padding:12px 14px}
+.pp-typing i{width:6px;height:6px;border-radius:50%;background:#1e1b4b;opacity:.4;animation:pp-dot 1s ease-in-out infinite}
+.pp-typing i:nth-child(2){animation-delay:.15s}
+.pp-typing i:nth-child(3){animation-delay:.3s}
+.is-seen .pp-a1{animation:pp-pop .55s cubic-bezier(.22,1.2,.36,1) .5s both}
+.is-seen .pp-a2{animation:pp-pop .45s cubic-bezier(.22,1.2,.36,1) 1.6s both,pp-hide .25s ease 3s forwards}
+.is-seen .pp-a3{animation:pp-pop .55s cubic-bezier(.22,1.2,.36,1) 3.1s both}
+.is-seen .pp-a4{animation:pp-pop .55s cubic-bezier(.22,1.2,.36,1) 4.3s both}
+@keyframes pp-pop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes pp-hide{from{opacity:1}to{opacity:0;transform:scale(.9)}}
+@keyframes pp-dot{0%,100%{transform:translateY(0);opacity:.35}50%{transform:translateY(-3px);opacity:.8}}
+/* 2) listeye düşen harcama, tutar sayar */
+.pp-list{display:flex;flex-direction:column;gap:8px;width:calc(100% - 32px);padding-bottom:4px}
+.pp-row{display:flex;align-items:center;gap:10px;height:50px;padding:0 12px;border-radius:14px;background:rgba(255,255,255,.9);color:#111426;box-shadow:0 8px 18px -14px rgba(8,10,40,.6)}
+.pp-row:not(.pp-new){opacity:.8}
+.pp-ic{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:#eef2ff;color:#4f46e5}
+.pp-ic .tp-icon{--tp-duo:currentColor;--tp-duo-opacity:.45}
+.pp-t{display:flex;flex-direction:column;min-width:0;flex:1}
+.pp-t b{font:600 13px/17px var(--font-sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-t small{font:400 11px/14px var(--font-sans);color:rgba(17,20,38,.55)}
+.pp-amt{font:600 13px var(--font-sans);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pp-new{margin-top:-58px;opacity:0;transform:translateY(-10px) scale(.97)}
+.pp-new .pp-ic,.pp-ic--sol{background:linear-gradient(135deg,#60a5fa,#a78bfa);color:#fff}
+.is-seen .pp-new{animation:pp-in .75s cubic-bezier(.22,1,.36,1) .6s both,pp-ring 1.6s ease 1.4s both}
+@keyframes pp-in{from{margin-top:-58px;opacity:0;transform:translateY(-10px) scale(.97)}to{margin-top:0;opacity:1;transform:none}}
+@keyframes pp-ring{0%{box-shadow:0 0 0 0 rgba(165,180,252,0)}30%{box-shadow:0 0 0 4px rgba(165,180,252,.7)}100%{box-shadow:0 8px 18px -14px rgba(8,10,40,.6)}}
+/* 3) uçak izini bırakır, bilette geri sayım */
+.pp-fly{position:relative;width:calc(100% - 32px);height:204px}
+.pp-route{position:absolute;left:50%;top:4px;width:320px;height:110px;margin-left:-160px;overflow:visible}
+.pp-route__line{fill:none;stroke:rgba(255,255,255,.6);stroke-width:2.5;stroke-linecap:round}
+.pp-ticket{position:absolute;left:0;right:0;bottom:6px;display:flex;align-items:center;gap:10px;height:58px;padding:0 10px 0 12px;border-radius:16px;background:rgba(255,255,255,.93);color:#111426;box-shadow:0 10px 22px -14px rgba(8,10,40,.6);opacity:0;transform:translateY(14px)}
+.is-seen .pp-ticket{animation:pp-pop .6s cubic-bezier(.22,1.2,.36,1) .3s both}
+.pp-count{flex:none;display:flex;flex-direction:column;align-items:center;padding:4px 10px;border-radius:12px;background:#eef2ff;color:#4f46e5}
+.pp-count b{font:700 18px/20px var(--font-sans)}
+.pp-count small{font:500 10px/12px var(--font-sans)}
+.is-seen .pp-count{animation:pp-beat .9s ease 3s 2}
+@keyframes pp-beat{0%,100%{transform:none}40%{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){
+  .pp-msg,.pp-new,.pp-ticket{opacity:1;transform:none;margin-top:0;animation:none !important}
+  .pp-a2{display:none}
+  .pp-typing i,.is-seen .pp-count{animation:none}
+}

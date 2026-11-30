@@ -356,26 +356,57 @@ function Activity(){
 /* İlk girişte bildirim izni: ortada açılan pencere. Üstte büyük canlı görsel, altında başlık ve açıklama;
    yana kayan üç sayfa neden açılacağını gösterir. iPhone'un kendi izni "Bildirimleri aç"a basınca çıkar. */
 var PUSH_SLIDES = [
-  {k: "chat", title: "Mesajları kaçırma", text: "Yol arkadaşların sohbete yazınca kimin hangi geziden yazdığını hemen görürsün.",
-    cards: [["Ayşe, Kapadokya", "Yarın kaçta çıkıyoruz?"], ["Mert, Kapadokya", "Ben 9'da hazırım, kahvaltıda buluşalım"]]},
-  {k: "add", title: "Eklenenlerden haberin olsun", text: "Biri harcama, plan ya da yolculuk ekleyince bildirim gelir.",
-    cards: [["Ayşe, Kapadokya", "“Taksi” harcamasını ekledi, 450 TL"], ["Mert, Kapadokya", "“Balon turu” planını ekledi, 2. gün"]]},
-  {k: "remind", title: "Uçuşunu unutma", text: "Uçuştan 3 saat, kesin saatli planlardan 1 saat önce hatırlatırız.",
-    cards: [["Kapadokya", "Uçuşuna 3 saat kaldı: “İstanbul → Kayseri”, 08:30"]]}
+  {k: "chat", title: "Mesajları kaçırma", text: "Yol arkadaşların sohbete yazınca kimin hangi geziden yazdığını hemen görürsün."},
+  {k: "add", title: "Eklenenlerden haberin olsun", text: "Biri harcama, plan ya da yolculuk ekleyince bildirim gelir."},
+  {k: "remind", title: "Uçuşunu unutma", text: "Uçuştan 3 saat, kesin saatli planlardan 1 saat önce hatırlatırız."}
 ];
+/* her sayfa kendi konusunu canlandırır: sohbet balonları, listeye düşen harcama, uçan uçak ve geri sayım */
+var ROUTE = "M16 98 C 96 92, 150 30, 304 14";
 function PushScene(p){
-  var s = p.s;
-  /* zemin ve saat sabit (pencerede); burada yalnız kayan içerik: bildirimler alttan gelir */
-  return h("div", {className: "app-pushpop__scene app-pushpop__scene--" + s.k, "aria-hidden": "true"},
-    s.k === "remind" ? h("span", {className: "app-pushpop__flight"}, h("span", {className: "app-pushpop__trail"}), h("span", {className: "app-pushpop__plane"}, h(T.Icon, {name: "plane", size: 26}))) : null,
-    h("span", {className: "app-pushpop__cards"}, s.cards.map(function(cd, i){
-      /* iPhone gibi: yeni bildirim eskisinin üstüne biner, eskisi arkada küçülüp altından görünür */
-      return h("span", {key: i, className: "app-pushpop__card is-n" + i + (i === 0 && s.cards.length > 1 ? " is-under" : "")},
-        h(A.LogoMark, {size: 30, className: "app-pushpop__icon"}),
-        h("span", {className: "app-pushpop__ctext"},
-          h("span", {className: "app-pushpop__ctitle"}, cd[0], h("span", {className: "app-pushpop__now"}, "şimdi")),
-          h("span", {className: "app-pushpop__cbody"}, cd[1])));
-    })));
+  var s = p.s, n = React.useState(0), svgRef = React.useRef(null);
+  React.useEffect(function(){
+    if(s.k !== "remind" || !p.on || !svgRef.current) return;
+    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var list = svgRef.current.querySelectorAll("animate, animateMotion, set");
+    for(var i = 0; i < list.length; i++){ try{ if(still) list[i].endElement ? list[i].beginElementAt(-10) : null; else list[i].beginElementAt(0.5); }catch(e){} }
+  }, [p.on]);
+  React.useEffect(function(){
+    if(s.k !== "add" || !p.on) return;
+    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if(still){ n[1](450); return; }
+    var raf = 0, t0 = null, tm = setTimeout(function(){
+      function step(ts){ if(t0 === null) t0 = ts; var k = Math.min(1, (ts - t0) / 1000); n[1](Math.round(450 * (1 - Math.pow(1 - k, 3)))); if(k < 1) raf = requestAnimationFrame(step); }
+      raf = requestAnimationFrame(step);
+    }, 1300);
+    return function(){ clearTimeout(tm); cancelAnimationFrame(raf); };
+  }, [p.on]);
+  var body;
+  if(s.k === "chat") body = h("div", {className: "pp-chat"},
+    h("div", {className: "pp-msg pp-in pp-a1"}, h("span", {className: "pp-av"}, "A"), h("span", {className: "pp-bub"}, h("b", null, "Ayşe"), "Yarın kaçta çıkıyoruz?")),
+    h("div", {className: "pp-slot"},
+      h("div", {className: "pp-msg pp-out pp-a2"}, h("span", {className: "pp-bub pp-typing"}, h("i"), h("i"), h("i"))),
+      h("div", {className: "pp-msg pp-out pp-a3"}, h("span", {className: "pp-bub"}, "9'da hazırım!"))),
+    h("div", {className: "pp-msg pp-in pp-a4"}, h("span", {className: "pp-av pp-av--m"}, "M"), h("span", {className: "pp-bub"}, h("b", null, "Mert"), "Kahvaltıda buluşalım")));
+  else if(s.k === "add") body = h("div", {className: "pp-list"},
+    h("div", {className: "pp-row pp-new"}, h("span", {className: "pp-ic"}, h(T.Icon, {name: "car", size: 18})),
+      h("span", {className: "pp-t"}, h("b", null, "Taksi"), h("small", null, "Ayşe ekledi")), h("span", {className: "pp-amt"}, n[0].toLocaleString("tr-TR") + " TL")),
+    h("div", {className: "pp-row"}, h("span", {className: "pp-ic"}, h(T.Icon, {name: "bed", size: 18})),
+      h("span", {className: "pp-t"}, h("b", null, "Old City Apartment"), h("small", null, "Konaklama")), h("span", {className: "pp-amt"}, "2.400 TL")),
+    h("div", {className: "pp-row"}, h("span", {className: "pp-ic"}, h(T.Icon, {name: "food", size: 18})),
+      h("span", {className: "pp-t"}, h("b", null, "Hacapuri"), h("small", null, "Yemek")), h("span", {className: "pp-amt"}, "860 TL")));
+  else body = h("div", {className: "pp-fly"},
+    /* uçak izini bırakarak uçar (açılış ekranındaki gibi); sayfa görününce başlar */
+    h("svg", {ref: svgRef, className: "pp-route", viewBox: "0 0 320 110", "aria-hidden": "true"},
+      h("path", {className: "pp-route__line", d: ROUTE, pathLength: 1, strokeDasharray: "1 1", strokeDashoffset: 1},
+        h("animate", {attributeName: "stroke-dashoffset", from: "1", to: "0", begin: "indefinite", dur: "2.4s", fill: "freeze", calcMode: "spline", keyTimes: "0;1", keySplines: ".45 0 .25 1"})),
+      h("g", {opacity: 0},
+        h("set", {attributeName: "opacity", to: "1", begin: "indefinite", fill: "freeze"}),
+        h("animateMotion", {path: ROUTE, begin: "indefinite", dur: "2.4s", fill: "freeze", rotate: "auto", calcMode: "spline", keyTimes: "0;1", keySplines: ".45 0 .25 1"}),
+        h("g", {transform: "translate(-14 0) scale(.19)"}, h("path", {d: "M138 0 C138 -6 132 -8 126 -8 L84 -8 L50 -55 L35 -55 L55 -8 L22 -8 L9 -28 L-1 -28 L7 -5 L7 5 L-1 28 L9 28 L22 8 L55 8 L35 55 L50 55 L84 8 L126 8 C132 8 138 6 138 0 Z", fill: "#fff"})))),
+    h("div", {className: "pp-ticket"}, h("span", {className: "pp-ic pp-ic--sol"}, h(T.Icon, {name: "plane", size: 18})),
+      h("span", {className: "pp-t"}, h("b", null, "İstanbul → Kayseri"), h("small", null, "Kalkış 08:30")),
+      h("span", {className: "pp-count"}, h("b", null, "3"), h("small", null, "saat kaldı"))));
+  return h("div", {className: "app-pushpop__scene app-pushpop__scene--" + s.k, "aria-hidden": "true"}, body);
 }
 function PushAsk(){
   var B = window.TPB, busy = React.useState(false), err = React.useState(""), idx = React.useState(0), auto = React.useRef(true), track = React.useRef(null), box = React.useRef(null);
@@ -417,11 +448,11 @@ function PushAsk(){
   function stop(){ auto.current = false; }
   return h("div", {className: "tp-scrim app-pushscrim", onMouseDown: function(e){ if(e.target === e.currentTarget) later(); }, onKeyDown: function(e){ if(e.key === "Escape"){ e.stopPropagation(); later(); } }},
     h("section", {ref: box, tabIndex: -1, role: "dialog", "aria-modal": "true", "aria-labelledby": "pushpop-t", className: "tp-dialog app-pushpop"},
-      h("div", {className: "app-pushpop__bg", "aria-hidden": "true"}, h("span", {className: "app-pushpop__glow"}), h("span", {className: "app-pushpop__clock"}, "21:24")),
+      h("div", {className: "app-pushpop__bg", "aria-hidden": "true"}, h("span", {className: "app-pushpop__glow"})),
       h("div", {ref: track, className: "app-pushpop__track", onScroll: onScroll, onPointerDown: stop, onTouchStart: stop},
         PUSH_SLIDES.map(function(s, i){
           return h("div", {key: s.k, className: "app-pushpop__slide" + (i === idx[0] ? " is-on" : "") + (seen[0][i] ? " is-seen" : ""), role: "group", "aria-roledescription": "sayfa", "aria-label": (i + 1) + " / " + PUSH_SLIDES.length, "aria-hidden": i === idx[0] ? undefined : "true"},
-            h(PushScene, {s: s}),
+            h(PushScene, {s: s, on: !!seen[0][i]}),
             h("div", {className: "app-pushpop__text"},
               h("h2", {id: i === idx[0] ? "pushpop-t" : undefined, className: "section-title"}, s.title),
               h("p", {className: "body-sm app-muted"}, s.text)));
