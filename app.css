@@ -1269,3 +1269,7 @@ a{color:var(--foreground-secondary)}
 .app-ffbox{min-width:0;margin:0;padding:6px 12px 12px;border:1px solid var(--border-strong);border-radius:12px}
 .app-ffbox__legend{padding:0 4px;margin-left:-2px;font:500 12px/16px var(--font-sans);color:var(--foreground-weak)}
 @media (prefers-reduced-motion:reduce){.app-ff__label{transition:none}}
+/* ulaşım: gidiş ve dönüş kartları lila */
+.app-keytile:not(.is-warn):not(.app-keytile--edit){border-color:rgba(129,140,248,.32);background:linear-gradient(135deg,rgba(96,165,250,.13),rgba(168,85,247,.16))}
+.app-keytile:not(.is-warn):not(.app-keytile--edit)>.label{color:var(--foreground-primary)}
+.app-keytile:not(.is-warn):not(.app-keytile--edit)>.label .tp-icon{--tp-duo:currentColor;--tp-duo-opacity:.5}
