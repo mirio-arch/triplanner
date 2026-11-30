@@ -442,7 +442,7 @@ A.ClockField = function(p){
   var sp = A.splitTime(p.value), zones = p.zones || [], shown = sp.zone || (zones.length ? zones[zones.length - 1][0] : "");
   function compose(clock, zone){ return clock ? sp.pre + clock + (zone ? " " + zone : "") : ""; }
   return h("div", {className: "tp-field"},
-    h("span", {className: "label tp-field__label"}, p.label, p.optional ? h("span", {className: "tp-muted"}, " · isteğe bağlı") : null),
+    p.noLabel ? null : h("span", {className: "label tp-field__label"}, p.label),
     h("div", {className: "app-timefield"},
       h(A.TimeWheel, {id: p.id, value: sp.clock, onChange: function(x){ p.onChange(compose(x, sp.zone)); }}),
       h("div", {className: "app-timefield__side"},
@@ -479,6 +479,23 @@ A.ClockRows = function(p){
   }));
 };
 
+/* Kayan başlıklı alan (deneme): başlık alanın içinde durur, yazmaya başlayınca ya da dokununca çerçevenin üstüne çıkar */
+var ffSeq = 0;
+A.FloatField = function(p){
+  var id = React.useRef("ff" + (++ffSeq)).current, filled = String(p.value || "").length > 0;
+  var a = {id: id, className: "app-ff__input body", value: p.value || "", placeholder: " ", autoFocus: p.autoFocus, inputMode: p.inputMode, autoComplete: p.autoComplete,
+    "aria-invalid": p.error ? "true" : undefined, "aria-describedby": p.error ? id + "-e" : undefined, onChange: function(e){ p.onChange(e.target.value); }};
+  return h("div", {className: "tp-field"},
+    h("div", {className: "app-ff" + (p.multiline ? " app-ff--multi" : "") + (filled ? " is-filled" : "") + (p.error ? " is-invalid" : "")},
+      p.multiline ? h("textarea", Object.assign(a, {rows: p.rows || 3})) : h("input", Object.assign(a, {type: p.type || "text"})),
+      h("label", {htmlFor: id, className: "app-ff__label"}, p.label, p.required ? h("span", {className: "app-req", "aria-hidden": "true"}, " *") : null)),
+    p.error ? h("p", {id: id + "-e", className: "body-sm tp-field__error", role: "alert", style: {margin: "6px 0 0"}}, p.error) : null);
+};
+/* Kayan başlıklı düzende metin olmayan alanlar: başlık çerçevenin üstünde sabit */
+A.FloatBox = function(p){
+  return h("fieldset", {className: "app-ffbox" + (p.className ? " " + p.className : "")}, h("legend", {className: "app-ffbox__legend"}, p.label), p.children);
+};
+
 /* Gün + saat yan yana tekerlekler (telefonda formlarda) */
 A.DayTimePick = function(p){
   return h("div", {className: "app-dtpick"},
@@ -496,8 +513,8 @@ function PhoneSelect(p){
   var cur = opts.filter(function(x){ return valOf(x) === p.value; })[0];
   function toggle(){ var o = !open[0]; open[1](o); if(o) setTimeout(function(){ if(ref.current) ref.current.scrollIntoView({block: "nearest", behavior: "smooth"}); }, 260); }
   function pick(x){ if(p.onChange) p.onChange(valOf(x)); open[1](false); }
-  return h("div", {className: "tp-field app-select" + (open[0] ? " is-open" : ""), ref: ref},
-    p.label ? h("span", {id: id + "-l", className: "label tp-field__label"}, p.label, p.optional ? h("span", {className: "tp-muted"}, " · isteğe bağlı") : null) : null,
+  return h("div", {className: "tp-field app-select" + (open[0] ? " is-open" : "") + (p.float ? " app-select--float" : ""), ref: ref},
+    p.label ? h("span", {id: id + "-l", className: p.float ? "app-ff__label app-ff__label--up" : "label tp-field__label"}, p.label) : null,
     h("button", {type: "button", id: id + "-b", className: "tp-input tp-trigger body", "aria-haspopup": "listbox", "aria-expanded": open[0] ? "true" : "false", "aria-controls": id + "-list",
         "aria-labelledby": (p.label ? id + "-l " : "") + id + "-b", onClick: toggle},
       cur && cur.icon ? h(T.Icon, {name: cur.icon, size: 18}) : null,

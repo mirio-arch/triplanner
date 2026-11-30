@@ -58,18 +58,19 @@ function PlanDialog(p){
   var linked = it ? t.expenses.filter(function(e){ return e.ref === it.id; }) : [];
   var crit = h(T.Checkbox, {label: "Kesin saat", description: A.isPhone ? "Kaçırılmaması gereken saat." : "Kaçırılmaması gereken bir saat (uçuş, sınır, rezervasyon).", checked: v.critical, onChange: function(x){ set("critical", x); }});
   /* telefonda saat tekerlekle, ülke saati düğmeyle seçilir */
+  /* deneme: bu formda kayan başlıklı alanlar */
   var timeField = A.isPhone
-    ? h(F, null, h(A.ClockField, {id: "pdt", label: "Saat", value: v.time, zones: A.tripZones(t), onChange: function(x){ set("time", x); }}), crit)
-    : h("div", {className: "app-two", style: {alignItems: "end"}}, h(T.TextField, {label: "Saat", value: v.time, placeholder: "14:30", onChange: function(x){ set("time", x); }}), crit);
-  var titleField = h(T.TextField, {label: A.req("Yer / etkinlik"), value: v.title, onChange: function(x){ set("title", x); err[1](""); }, error: err[0] || undefined, autoFocus: !it && !A.isPhone});
+    ? h(F, null, h(A.FloatBox, {label: "Saat"}, h(A.ClockField, {id: "pdt", noLabel: true, value: v.time, zones: A.tripZones(t), onChange: function(x){ set("time", x); }})), crit)
+    : h("div", {className: "app-two", style: {alignItems: "center"}}, h(A.FloatField, {label: "Saat", value: v.time, onChange: function(x){ set("time", x); }}), crit);
+  var titleField = h(A.FloatField, {label: "Yer / etkinlik", required: true, value: v.title, onChange: function(x){ set("title", x); err[1](""); }, error: err[0] || undefined, autoFocus: !it && !A.isPhone});
   return h(Modal, {title: it ? "Planı düzenle" : "Yeni plan", width: "560px", onClose: ask},
     h("form", {className: "app-stack", onSubmit: save},
       titleField,
       timeField,
-      h(A.Select, {label: "Tür", value: v.cat, options: Object.keys(D.CATS).map(function(c){ return {label: D.CATS[c], value: c}; }), onChange: function(x){ set("cat", x); }}),
-      h(A.Select, {label: "Nerede", value: v.where, options: whereOpts, onChange: function(x){ set("where", x); }}),
-      h(T.TextField, {label: "Bağlantı", optional: true, value: v.link, placeholder: "https://", onChange: function(x){ set("link", x); }}),
-      h(T.TextField, {label: "Not", optional: true, multiline: true, rows: 3, value: v.note, onChange: function(x){ set("note", x); }}),
+      h(A.Select, {label: "Tür", float: true, value: v.cat, options: Object.keys(D.CATS).map(function(c){ return {label: D.CATS[c], value: c}; }), onChange: function(x){ set("cat", x); }}),
+      h(A.Select, {label: "Nerede", float: true, value: v.where, options: whereOpts, onChange: function(x){ set("where", x); }}),
+      h(A.FloatField, {label: "Bağlantı", value: v.link, inputMode: "url", onChange: function(x){ set("link", x); }}),
+      h(A.FloatField, {label: "Not", multiline: true, rows: 3, value: v.note, onChange: function(x){ set("note", x); }}),
       it ? h("div", {className: "app-row app-row--wrap"},
         linked.length ? h(T.Chip, {icon: "wallet"}, linked.length + " harcama bağlı") : null,
         it.cat !== "ulasim" ? h(T.Button, {size: "sm", variant: "ghost", icon: "wallet", onClick: function(){
