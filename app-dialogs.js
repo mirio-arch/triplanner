@@ -64,7 +64,7 @@ function PlanDialog(p){
     : h("div", {className: "app-two", style: {alignItems: "center"}}, h(A.FloatField, {label: "Saat", value: v.time, onChange: function(x){ set("time", x); }}), crit);
   var titleField = h(A.FloatField, {label: "Yer / etkinlik", required: true, value: v.title, onChange: function(x){ set("title", x); err[1](""); }, error: err[0] || undefined, autoFocus: !it && !A.isPhone});
   return h(Modal, {title: it ? "Planı düzenle" : "Yeni plan", width: "560px", onClose: ask},
-    h("form", {className: "app-stack", onSubmit: save},
+    h("form", {className: "app-stack app-ffform", onSubmit: save},
       titleField,
       timeField,
       h(A.Select, {label: "Tür", float: true, value: v.cat, options: Object.keys(D.CATS).map(function(c){ return {label: D.CATS[c], value: c}; }), onChange: function(x){ set("cat", x); }}),
