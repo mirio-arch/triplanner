@@ -1278,3 +1278,5 @@ a{color:var(--foreground-secondary)}
 /* kayan başlıklı formda alanlar arası daha geniş */
 .app-ffform{gap:22px}
 .app-ffform>.tp-check,.app-ffform .tp-check{margin-top:-6px}
+.app-clocksel__body{padding:12px 2px 2px}
+.app-select--float.is-open .app-select__chev{transform:rotate(180deg)}

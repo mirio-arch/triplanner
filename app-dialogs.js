@@ -60,7 +60,7 @@ function PlanDialog(p){
   /* telefonda saat tekerlekle, ülke saati düğmeyle seçilir */
   /* deneme: bu formda kayan başlıklı alanlar */
   var timeField = A.isPhone
-    ? h(F, null, h(A.FloatBox, {label: "Saat"}, h(A.ClockField, {id: "pdt", noLabel: true, value: v.time, zones: A.tripZones(t), onChange: function(x){ set("time", x); }})), crit)
+    ? h(F, null, h(A.ClockSelect, {id: "pdt", label: "Saat", value: v.time, zones: A.tripZones(t), onChange: function(x){ set("time", x); }}), crit)
     : h("div", {className: "app-two", style: {alignItems: "center"}}, h(A.FloatField, {label: "Saat", value: v.time, onChange: function(x){ set("time", x); }}), crit);
   var titleField = h(A.FloatField, {label: "Yer / etkinlik", required: true, value: v.title, onChange: function(x){ set("title", x); err[1](""); }, error: err[0] || undefined, autoFocus: !it && !A.isPhone});
   return h(Modal, {title: it ? "Planı düzenle" : "Yeni plan", width: "560px", onClose: ask},

@@ -491,6 +491,19 @@ A.FloatField = function(p){
       h("label", {htmlFor: id, className: "app-ff__label"}, p.label, p.required ? h("span", {className: "app-req", "aria-hidden": "true"}, " *") : null)),
     p.error ? h("p", {id: id + "-e", className: "body-sm tp-field__error", role: "alert", style: {margin: "6px 0 0"}}, p.error) : null);
 };
+/* Kayan başlıklı düzende saat: seçim kutusu gibi görünür, dokununca tekerlek altında açılır */
+A.ClockSelect = function(p){
+  var open = React.useState(false), ever = React.useState(false), sp = A.splitTime(p.value);
+  function toggle(){ open[1](!open[0]); if(!ever[0]) ever[1](true); }
+  return h("div", {className: "tp-field app-select app-select--float" + (open[0] ? " is-open" : "")},
+    h("span", {id: p.id + "-l", className: "app-ff__label app-ff__label--up"}, p.label),
+    h("button", {type: "button", className: "tp-input tp-trigger body", "aria-expanded": open[0] ? "true" : "false", "aria-controls": p.id + "-w", "aria-labelledby": p.id + "-l " + p.id + "-v", onClick: toggle},
+      h(T.Icon, {name: "clock", size: 18, className: "tp-muted"}),
+      h("span", {id: p.id + "-v", className: "tp-trigger__value" + (sp.clock ? "" : " tp-trigger__placeholder")}, sp.clock ? sp.clock + (sp.zone ? " " + sp.zone : "") : "Saat seç"),
+      h(T.Icon, {name: "chevron-down", size: 18, className: "tp-muted app-select__chev"})),
+    h(A.Expand, {open: open[0]}, ever[0] ? h("div", {id: p.id + "-w", className: "app-clocksel__body"},
+      h(A.ClockField, {id: p.id, noLabel: true, value: p.value, zones: p.zones, onChange: p.onChange})) : null));
+};
 /* Kayan başlıklı düzende metin olmayan alanlar: başlık çerçevenin üstünde sabit */
 A.FloatBox = function(p){
   return h("fieldset", {className: "app-ffbox" + (p.className ? " " + p.className : "")}, h("legend", {className: "app-ffbox__legend"}, p.label), p.children);
