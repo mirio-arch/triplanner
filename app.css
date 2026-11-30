@@ -535,10 +535,10 @@ a{color:var(--foreground-secondary)}
 /* Alt menü: seçili olan renkli, diğerleri renksiz; yuvarlak zemin yok */
 .app-phonenav .tp-bottomnav__item{color:rgba(221,214,254,.6);transition:color var(--duration-base) var(--ease-standard)}
 .app-phonenav .tp-bottomnav__item .tp-icon{--tp-duo:currentColor;--tp-duo-opacity:.55;--icon-accent:currentColor;color:currentColor}
-.app-phonenav .tp-bottomnav__item.is-active{color:var(--lavanta-300,#a5b4fc);font-weight:600}
+.app-phonenav .tp-bottomnav__item.is-active{color:#fff;font-weight:600}
 .app-phonenav .tp-bottomnav__badge{background:var(--lavanta-300,#a5b4fc);color:#0b1030;font-weight:700;min-width:16px;height:16px;font-size:10px;top:-1px;right:8px;box-shadow:none}
 .app-phonenav .tp-bottomnav__item.is-active .tp-bottomnav__badge{background:var(--lavanta-300,#a5b4fc);color:#0b1030}
-.app-phonenav .tp-bottomnav__item.is-active .tp-icon{--tp-duo-opacity:1}
+.app-phonenav .tp-bottomnav__item.is-active .tp-icon{--tp-duo:#fff;--tp-duo-opacity:1}
 .app-phonenav .tp-bottomnav__item.is-active .tp-bottomnav__icon,.app-phonenav .tp-bottomnav__icon{background:none;animation:none}
 .app-phonenav .tp-bottomnav__item:active .tp-bottomnav__icon{transform:scale(.92)}
 
