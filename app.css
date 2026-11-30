@@ -1293,3 +1293,6 @@ a{color:var(--foreground-secondary)}
 .app-timein__clear .tp-icon{--tp-duo:currentColor}
 .app-timein__zones{flex:none;transition:opacity .2s ease}
 .app-timein__zones.is-off{opacity:.45}
+/* pencere başlığı: kapatma düğmesi başlık satırıyla dikeyde ortalı (üstte adım yazısı varsa onun altındaki başlığa göre) */
+.tp-sheet__head>.tp-iconbtn{margin-top:-5px}
+.tp-sheet__head:has(.tp-sheet__titles>.label:first-child)>.tp-iconbtn{margin-top:17px}
