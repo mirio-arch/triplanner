@@ -1,6 +1,7 @@
 -- Triplanner: telefona bildirim
 -- Supabase panelinde SQL Editor'ü aç, bu dosyanın tamamını yapıştır ve Run'a bas.
--- Tekrar çalıştırmak zararsızdır. Önce "push" fonksiyonunu kurup anahtarları girmiş olman gerekmez; sıra fark etmez.
+-- Tekrar çalıştırmak zararsızdır (güncellemeden sonra yeniden çalıştırman yeterli). Sıra fark etmez.
+-- Bildirim biçimi: başlıkta kimin ve hangi geziden, altında mesajın kendisi. iPhone araya kendi "from Triplanner" satırını ekler.
 --
 -- Ne zaman bildirim gider:
 --   1) sohbete yeni mesaj gelince (yazan hariç herkese)
@@ -179,8 +180,8 @@ declare tname text;
 begin
   select coalesce(nullif(data ->> 'name', ''), 'Gezi') into tname from public.trips where id = new.trip_id;
   insert into public.push_queue (trip_id, actor, title, body, url, tag)
-  values (new.trip_id, new.author, coalesce(tname, 'Gezi'),
-    left(coalesce(nullif(new.author_name, ''), 'Biri') || ': ' || case when new.body <> '' then new.body else 'bir şey paylaştı' end, 180),
+  values (new.trip_id, new.author, left(coalesce(nullif(new.author_name, ''), 'Biri') || ', ' || coalesce(tname, 'Gezi'), 80),
+    left(case when new.body <> '' then new.body else 'Bir şey paylaştı' end, 180),
     '#sohbet-' || new.trip_id, 'sohbet-' || new.trip_id);
   perform public.push_kick();
   return new;
@@ -205,7 +206,8 @@ begin
       insert into public.push_queue (trip_id, actor, title, body, url, dedup)
       values (new.id,
         case when coalesce(a ->> 'by', '') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then (a ->> 'by')::uuid end,
-        tname, left(coalesce(nullif(a ->> 'byName', ''), 'Biri') || ' ' || coalesce(a ->> 'text', ''), 180),
+        left(coalesce(nullif(a ->> 'byName', ''), 'Biri') || ', ' || tname, 80),
+        left(upper(left(coalesce(a ->> 'text', ''), 1)) || substr(coalesce(a ->> 'text', ''), 2), 180),
         '#' || new.id || '-' || case a ->> 'kind' when 'expense' then 'harcamalar' when 'transit' then 'ulasim' else 'tarihler' end,
         'akis:' || new.id || ':' || (a ->> 'id'))
       on conflict (dedup) do nothing;

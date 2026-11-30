@@ -332,6 +332,32 @@ function Activity(){
   var body = h(A.ActivityFeed, {t: t, seenAt: seen});
   return h(T.Sheet, {title: "Son hareketler", eyebrow: t.name, placement: A.isPhone ? "bottom" : "right", onClose: ask, direction: "none"}, body);
 }
+/* İlk girişte bildirim izni: önce ne için olduğu anlatılır, iPhone'un kendi izni düğmeye basınca açılır */
+function PushAsk(){
+  var B = window.TPB, busy = React.useState(false), err = React.useState("");
+  function later(){ B.pushAskLater(); close(); }
+  function on(){
+    busy[1](true); err[1]("");
+    B.push.enable().then(function(){ close(); A.flash("Bildirimler açık."); }, function(e){
+      busy[1](false);
+      if(e && (e.code === "denied" || e.code === "default")){ B.pushAskLater(); close(); return; }
+      err[1](e && /key/.test(e.message || "") ? "Bildirim sunucusu henüz kurulmamış." : "Bildirimler açılamadı. Profil > Bildirimler'den tekrar deneyebilirsin.");
+    });
+  }
+  var rows = [["user", "Sohbet mesajları", "Yol arkadaşların yazınca, kimin hangi geziden yazdığıyla"],
+    ["receipt", "Yeni harcama ve planlar", "Biri harcama, plan ya da yolculuk ekleyince"],
+    ["plane", "Hatırlatmalar", "Uçuştan 3 saat, kesin saatli plandan 1 saat önce"]];
+  return h(Modal, {title: "Bildirimleri aç", description: "Gezide olan biteni kaçırma.", width: "420px", onClose: later},
+    h("div", {className: "app-stack"},
+      h("ul", {className: "app-pushask"}, rows.map(function(r){
+        return h("li", {key: r[1], className: "app-pushask__row"},
+          h("span", {className: "app-pushask__ic", "aria-hidden": "true"}, h(T.Icon, {name: r[0], size: 20})),
+          h("span", {className: "app-pushask__text"}, h("strong", {className: "body"}, r[1]), h("span", {className: "body-sm app-muted"}, r[2])));
+      })),
+      h("p", {className: "body-sm app-muted", style: {margin: 0}}, "Sonra Profil > Bildirimler'den istediğin zaman kapatabilirsin."),
+      err[0] ? h("p", {className: "body-sm tp-field__error", role: "alert", style: {margin: 0}}, err[0]) : null,
+      h(Foot, null, h(T.Button, {variant: "ghost", onClick: later}, "Şimdi değil"), h(T.Button, {variant: "primary", icon: "bell", onClick: on, disabled: busy[0]}, "Bildirimleri aç"))));
+}
 function TripMenu(){
   return h(T.Sheet, {title: "Geziler", placement: "bottom", onClose: ask, direction: "none"},
     h("div", {className: "app-stack"}, h("a", {href: "#home", className: A.cx("app-tile app-tile--btn", S.page === "home" && "is-current"), onClick: function(){ S.dialog = null; }},
@@ -369,6 +395,7 @@ function Route(){
   var t = A.trip();
   if(d.kind === "trip-new" || d.kind === "trip-settings") return h(TripDialog, {kind: d.kind, key: d.kind});
   if(d.kind === "trip-menu") return h(TripMenu);
+  if(d.kind === "push-ask" && window.TPB && window.TPB.push) return h(PushAsk);
   if(d.kind === "people" && t && window.TPB) return h(Modal, {title: "Kişiler", description: t.name, width: "480px", onClose: close}, h(window.TPB.Members, {tripId: t.id, bare: true}));
   if(d.kind === "profile"){ setTimeout(function(){ S.dialog = null; S.profBack = location.hash || "#home"; location.hash = "profil"; }, 0); return null; }
   if(d.kind === "activity" && A.trip()) return h(A.Chat);

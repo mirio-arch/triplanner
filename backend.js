@@ -125,6 +125,7 @@ function makeDb(){
       rerender();
       if(B.joinedTrip) openJoined();
       if(B.openChatFor) openChatTarget();
+      if(first) setTimeout(function(){ if(!B.joinedTrip && !B.openChatFor) B.maybeAskPush(); }, 1500);
       if(again){ again = false; fetchAll(); }
     }, function(){ inflight = false; });
   }
@@ -394,6 +395,22 @@ B.push = {
     });
   }
 };
+
+/* uygulamaya girince bir kez "Bildirimleri aç" penceresi (izin sorulmadıysa; "Şimdi değil" 7 gün susturur) */
+var LS_PUSHASK = "triplanner-pushask";
+B.maybeAskPush = function(){
+  if(B.askedPush) return; B.askedPush = true;
+  if(!B.push.supported() || B.push.permission() !== "default") return;
+  var last = 0; try{ last = +(localStorage.getItem(LS_PUSHASK) || 0); }catch(e){}
+  if(Date.now() - last < 7 * 864e5) return;
+  B.push.prepare().catch(function(){});
+  (function wait(n){
+    var a = A(); if(!a) return;
+    if(document.getElementById("tp-splash") || a.S.dialog || /^#(yeni-gezi)$/.test(location.hash)){ if(n < 60) setTimeout(function(){ wait(n + 1); }, 700); return; }
+    a.S.dialog = {kind: "push-ask"}; a.render();
+  })(0);
+};
+B.pushAskLater = function(){ try{ localStorage.setItem(LS_PUSHASK, String(Date.now())); }catch(e){} };
 
 /* bildirime dokununca: #sohbet-<gezi> sohbeti açar */
 function takeOpen(){
