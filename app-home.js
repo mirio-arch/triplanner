@@ -433,8 +433,7 @@ A.homeSubmenu = function(){
     return h(T.NavItem, {key: id, mark: A.markOf(t), label: t.name, sub: tripState(t).text, href: A.href("tarihler", "", id)}); }).filter(Boolean);
   return h(F, null,
     h("div", {className: "app-side__nav"},
-      h(T.NavItem, {icon: "home", label: "Ana sayfa", href: "#home", active: S.page === "home"}),
-      h(T.NavItem, {icon: "calendar", label: "Tatil fırsatları", href: "#", onClick: function(e){ if(e) e.preventDefault(); var el = document.getElementById("home-deals"); if(el) el.scrollIntoView({behavior: "smooth", block: "start"}); }})),
+      h(T.NavItem, {icon: "home", label: "Ana sayfa", href: "#home", active: S.page === "home"})),
     items.length ? h(A.Submenu, {title: "Gezilerin"}, items) : null);
 };
 })();
