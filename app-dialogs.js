@@ -369,7 +369,8 @@ function PushScene(p){
   return h("div", {className: "app-pushpop__scene app-pushpop__scene--" + s.k, "aria-hidden": "true"},
     s.k === "remind" ? h("span", {className: "app-pushpop__flight"}, h("span", {className: "app-pushpop__trail"}), h("span", {className: "app-pushpop__plane"}, h(T.Icon, {name: "plane", size: 26}))) : null,
     h("span", {className: "app-pushpop__cards"}, s.cards.map(function(cd, i){
-      return h("span", {key: i, className: "app-pushpop__card", style: {animationDelay: (0.25 + i * 0.55) + "s"}},
+      /* iPhone gibi: yeni bildirim eskisinin üstüne biner, eskisi arkada küçülüp altından görünür */
+      return h("span", {key: i, className: "app-pushpop__card is-n" + i + (i === 0 && s.cards.length > 1 ? " is-under" : "")},
         h(A.LogoMark, {size: 30, className: "app-pushpop__icon"}),
         h("span", {className: "app-pushpop__ctext"},
           h("span", {className: "app-pushpop__ctitle"}, cd[0], h("span", {className: "app-pushpop__now"}, "şimdi")),
@@ -395,7 +396,7 @@ function PushAsk(){
     if(box.current) box.current.focus();
     var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
     if(still) return;
-    var tm = setInterval(function(){ if(auto.current){ var el = track.current; if(!el) return; var i = Math.round(el.scrollLeft / el.clientWidth); go((i + 1) % PUSH_SLIDES.length); } }, 4200);
+    var tm = setInterval(function(){ if(auto.current){ var el = track.current; if(!el) return; var i = Math.round(el.scrollLeft / el.clientWidth); go((i + 1) % PUSH_SLIDES.length); } }, 6000);
     return function(){ clearInterval(tm); };
   }, []);
   function onScroll(e){ var el = e.currentTarget, i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if(i !== idx[0]){ idx[1](i); if(!seen[0][i]){ var n = Object.assign({}, seen[0]); n[i] = true; seen[1](n); } } }
