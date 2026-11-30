@@ -183,10 +183,11 @@ function TransitSheet(p){
           h(TicketFile, {value: v.ticket, onChange: function(x){ set("ticket", x); }})))),
       /* 2) harcama: başlıksız, bilet kartının hemen altında; fiyat işaretin altında */
       h("div", {className: "app-tgroup app-tgroup--tight"},
-        h(T.Checkbox, {label: "Harcamalara ekle", description: "Bilet fiyatı Harcamalar'da Ulaşım kategorisine düşer.", checked: v.addExp, strong: true, onChange: function(x){ set("addExp", x); }}),
-        h(A.Expand, {open: v.addExp}, h("div", {className: "app-expwith__field"},
-          h(T.MoneyField, {label: "Bilet fiyatı", optional: true, value: v.amount, currency: v.currency, currencies: D.curList(t), hint: "Gidiş-dönüş tek biletse toplamı yaz.", autoFocus: p.step === 2 && !A.isPhone,
-            onChange: function(o){ set({amount: o.value, currency: o.currency}); }})))),
+        h(T.Checkbox, {label: "Harcamalara ekle", checked: v.addExp, strong: true, onChange: function(x){ set("addExp", x); }}),
+        h(A.Expand, {open: v.addExp}, h("div", {className: "app-expwith__field app-nolabel"},
+          h(T.MoneyField, {label: "Bilet fiyatı", placeholder: "Bilet fiyatı", value: v.amount, currency: v.currency, currencies: D.curList(t), autoFocus: p.step === 2 && !A.isPhone,
+            onChange: function(o){ set({amount: o.value, currency: o.currency}); }}),
+          h("p", {className: "app-hint"}, h(T.Icon, {name: "info", size: 14}), "Gidiş-dönüş tek biletse toplamı yaz.")))),
       /* 3) ek bilgiler: katlanır */
       h("div", {className: "app-tkfold app-tkfold--plain" + (moreOpen[0] ? " is-open" : "")},
         h("button", {type: "button", className: "app-tkfold__head", "aria-expanded": moreOpen[0] ? "true" : "false", "aria-controls": "tk-more", onClick: function(){ moreOpen[1](!moreOpen[0]); }},
