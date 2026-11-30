@@ -14,13 +14,13 @@ var MAX_DAYS = 31;
 
 /* ================= Gürcistan gezisinin başlangıç verisi ================= */
 var SEED_DAYS = {
-  d0:{title:"Havalimanından Batum'a", night:"Gece: Batum · Old City Apartment", items:[
+  d0:{title:"Havalimanından Batum'a", night:"Gece: Batum, Old City Apartment", items:[
     ["a1","19:35 TR","İstanbul → Rize-Artvin","21:20'de iniş. Bagajı alıp doğrudan çıkışa.","ulasim","",false],
     ["a2","21:40 TR","Havalimanı → Sarp","Önceden ayarlı transfer veya taksi, ~1 saat. Ucuz yol: Havaş'ın Artvin hattıyla Hopa'ya, oradan 15 dakikalık taksi.","ulasim","https://www.e-yasamrehberi.com/havas/artvin-rize-artvin-havalimani-havas-otobus-saatleri.html",false],
     ["a3","~22:50 TR","Sarp sınır geçişi","Çipli kimlik veya pasaport, sağlık + kaza sigortası, önceden ödenmiş çıkış harcı. Geçince saati 1 saat ileri al.","ulasim","",false],
     ["a4","~01:00 GE","Bolt ile Old City Apartment","Piazza'nın yanı, ~25 dakika. Ev sahibine geç giriş saatini önceden yaz.","konaklama","https://www.airbnb.co.uk/rooms/33438687",false]
   ]},
-  d1:{title:"Batum ve yılbaşı gecesi", night:"Gece: Batum · Old City Apartment", items:[
+  d1:{title:"Batum ve yılbaşı gecesi", night:"Gece: Batum, Old City Apartment", items:[
     ["b1","10:00","Geç kahvaltı: lobiani","Bir fırından sıcak lobiani (fasulyeli) veya peşmet haçapuri.","yemek","",false],
     ["b2","10:45","Avrupa Meydanı","Medea heykeli Altın Post efsanesine gönderme. 1893'te Bakü–Batum demiryolunun son durağı buradaydı. Yeni Yıl Köyü pazarı da burada kuruluyor.","tarih","https://visitajara.com/en/sights/127",false],
     ["b3","11:15","Piazza ve eski şehir sokakları","Zemini Avrupa'nın en büyük figüratif mermer mozaiklerinden biri.","gezi","https://georgia.travel/family-attractions/batumi-europe-square",false],
@@ -79,7 +79,7 @@ var SEED_CHECK = [
   ["k1","belge","Çipli kimlik kartı veya pasaport","Eski nüfus cüzdanı geçmez. Kimlikle 90 gün, pasaportla 1 yıla kadar vizesiz.","https://www.isinolsa.com/?p=55043",false],
   ["k2","belge","Sağlık + kaza sigortası","1 Ocak 2026'dan beri zorunlu. En az 30.000 GEL teminat; poliçede “sağlık” ve “kaza” yazmalı, 30 Ara–3 Oca'yı kapsamalı. Telefonda PDF + bir çıktı.","https://www.allianz.com.tr/tr_TR/seninle-guzel/vize-rehberi/gurcistan-seyahat-saglik-sigortasi-zorunlu-mu-sartlar-ve-fiyatlar.html",false],
   ["k3","belge","Yurt dışı çıkış harcı","2026 tutarı 1.250 TL. e-Devlet veya GİB'den önceden öde; sınırdaki kiosk kuyruğuna kalma.","https://www.sigortam.net/yurt-disi-cikis-harci",false],
-  ["k4","konaklama","Uçak biletleri","30 Ara 19:35 → 21:20 · 3 Oca 22:10 → 00:10","",true],
+  ["k4","konaklama","Uçak biletleri","30 Ara 19:35 → 21:20, 3 Oca 22:10 → 00:10","",true],
   ["k5","konaklama","Batum: Old City Apartment (30 Ara – 1 Oca)","Piazza'nın yanı, Avrupa Meydanı'na 5 dakika.","https://www.airbnb.co.uk/rooms/33438687",true],
   ["k6","konaklama","Ev sahibine 01:00 geç girişi bildir","Anahtar kutusu mu, karşılama mı? WhatsApp numarasını al. 1 Ocak geç çıkışı ve bavul bırakmayı da sor.","",false],
   ["k7","konaklama","Kutaisi konaklaması (1 – 3 Oca)","Kolhis Çeşmesi çevresi; ücretsiz iptalli seç.","https://www.airbnb.com/colchis-fountain-kutaisi-georgia/stays",false],
@@ -326,6 +326,7 @@ function normPhoto(p){
 function photoUrl(asset){ return window.TPB ? window.TPB.photoUrl(asset) : "/_blob/" + asset; }
 
 /* Paylaşılan veri güvenilmez sayılır: her geziyi doğrula */
+function undot(s){ return typeof s === "string" ? s.replace(/\s+·\s+/g, ", ") : s; }
 function normalizeTrip(raw, id){
   try{
     if(!raw || typeof raw !== "object" || !/^[A-Za-z0-9]{1,40}$/.test(id)) return null;
@@ -339,7 +340,7 @@ function normalizeTrip(raw, id){
     var items = raw.items && typeof raw.items === "object" ? raw.items : {};
     Object.keys(items).slice(0,1500).forEach(function(k){
       var r = items[k]; if(!r || typeof r !== "object" || !/^[\w-]{1,40}$/.test(k)) return;
-      var it = {id:k, time:str(r.time,40), title:str(r.title,160), note:str(r.note,800), cat:CATS[r.cat] ? r.cat : "gezi", link:safeLink(r.link), critical:!!r.critical};
+      var it = {id:k, time:str(r.time,40), title:undot(str(r.title,160)), note:undot(str(r.note,800)), cat:CATS[r.cat] ? r.cat : "gezi", link:safeLink(r.link), critical:!!r.critical};
       if(typeof r.from === "string" && /^d\d{8}$/.test(r.from)) it.from = r.from;
       if(MODES[r.mode]) it.mode = r.mode;
       if(r.origin) it.origin = str(r.origin,80);
@@ -363,14 +364,14 @@ function normalizeTrip(raw, id){
     var rdays = Array.isArray(raw.days) ? raw.days : [];
     dates.forEach(function(dt){
       var rd = rdays.find(function(d){ return d && (d.date === dt || d.id === dayIdOf(dt)); }) || {};
-      t.days.push({id:dayIdOf(dt), date:dt, title:str(rd.title,120), night:str(rd.night,120), items:ids(rd.items)});
+      t.days.push({id:dayIdOf(dt), date:dt, title:undot(str(rd.title,120)), night:undot(str(rd.night,120)), items:ids(rd.items)});
     });
     t.removed = ids(raw.removed); t.ideas = ids(raw.ideas);
     Object.keys(t.items).forEach(function(k){ if(!seen[k]) t.removed.push(k); });
     var gids = GROUPS.map(function(g){ return g[0]; });
     (Array.isArray(raw.checklist) ? raw.checklist : []).slice(0,300).forEach(function(c){
       if(!c || typeof c !== "object" || typeof c.id !== "string") return;
-      var ck = byOf(c, {id:c.id.slice(0,40), group: gids.indexOf(c.group) > -1 ? c.group : "canta", title:str(c.title,160), note:str(c.note,600), link:safeLink(c.link), done:!!c.done, due:str(c.due,20)});
+      var ck = byOf(c, {id:c.id.slice(0,40), group: gids.indexOf(c.group) > -1 ? c.group : "canta", title:undot(str(c.title,160)), note:undot(str(c.note,600)), link:safeLink(c.link), done:!!c.done, due:str(c.due,20)});
       if(c.done && typeof c.doneBy === "string" && /^[\w-]{1,64}$/.test(c.doneBy)){ ck.doneBy = c.doneBy; ck.doneByName = str(c.doneByName, 40); }
       t.checklist.push(ck);
     });

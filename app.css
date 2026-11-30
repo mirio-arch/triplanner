@@ -1156,3 +1156,9 @@ a{color:var(--foreground-secondary)}
 .app-tkfold__body{padding:4px 16px 16px}
 .app-tkfold__body .tp-input{background:var(--background-raised)}
 .app-expwith__field{padding:4px 0 0 calc(var(--space-6) + 4px)}
+/* ulaşım türü: kare kartlar, ikon üstte yazı altta, üçlü sıra */
+.app-modetiles .tp-radios{gap:10px}
+.app-modetiles .tp-radio__tile{flex-direction:column;justify-content:center;gap:8px;aspect-ratio:1/1;min-height:0;padding:10px 6px;border-radius:18px;text-align:center}
+.app-modetiles .tp-radio__tile .tp-icon{width:30px;height:30px}
+.app-modetiles .tp-radio__tile .body-sm-strong{line-height:17px}
+.app-desk .app-modetiles .tp-radio__tile{aspect-ratio:auto;min-height:104px}

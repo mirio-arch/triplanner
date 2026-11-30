@@ -143,8 +143,9 @@ function TransitSheet(p){
   }
   var dayOpts = t.days.map(function(d){ return {label: A.dayLabel(t, d.id, true) + ", " + A.dayTitle(t, d), value: d.id}; });
   var body;
-  if(step[0] === 0) body = h(T.RadioGroup, {label: "Nasıl gidiyorsun?", variant: "tiles", columns: A.isPhone ? 2 : 3, value: v.mode, onChange: function(x){ set(v.flexTouched ? {mode: x} : {mode: x, flex: A.isFlexTransit({mode: x})}); },
-    items: MODE_ITEMS.map(function(m){ return {label: m[1], value: m[0], icon: m[2]}; })});
+  /* kare kartlar, üçlü sıra; sınır geçişi ayrı seçenek değil (yürüyerek ya da araçla seçilir), eski kayıtlarda görünür */
+  if(step[0] === 0) body = h("div", {className: "app-modetiles"}, h(T.RadioGroup, {label: "Nasıl gidiyorsun?", variant: "tiles", columns: 3, value: v.mode, onChange: function(x){ set(v.flexTouched ? {mode: x} : {mode: x, flex: A.isFlexTransit({mode: x})}); },
+    items: MODE_ITEMS.filter(function(m){ return m[0] !== "border" || (it && A.modeOf(it) === "border"); }).map(function(m){ return {label: m[1], value: m[0], icon: m[2]}; })}));
   else if(step[0] === 1) body = h("div", {className: "app-stack"},
     h(T.TextField, {label: A.req(v.mode === "border" ? "Sınır kapısı" : "Nereden"), value: v.origin, placeholder: v.mode === "border" ? "Sarp" : "Batum", onChange: function(x){ set("origin", x); err[1](""); }, autoFocus: !A.isPhone}),
     v.mode === "border" ? null : h(T.TextField, {label: A.req("Nereye"), value: v.dest, placeholder: "Kutaisi", onChange: function(x){ set("dest", x); err[1](""); }}),
