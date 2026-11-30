@@ -93,7 +93,7 @@ function PhonePlanCard(p){
         it.note ? h("p", {className: "app-pcard__note body-sm"}, it.note) : null,
         h("div", {className: "app-pcard__meta body-sm"},
           p.extra ? h("span", {className: "app-pcard__extra"}, h(T.Icon, {name: "cash", size: 16}), p.extra) : null,
-          it.critical ? h("span", {className: "app-pcard__extra is-warn"}, h(T.Icon, {name: "warning", size: 16}), "Kesin saat") : null),
+          it.critical ? h("span", {className: "app-pcard__extra is-warn"}, h(T.Icon, {name: "bell", size: 16}), "Hatırlatma") : null),
         h("div", {className: "app-ticket__acts", onClick: stop},
           h(T.Button, {size: "sm", icon: "edit", onClick: function(){ S.dialog = {kind: "plan", id: id}; A.render(); }}, "Düzenle"),
           h(A.MoreMenu, {ariaLabel: "Diğer seçenekler: " + title, size: "sm", variant: "outline", menuWidth: "240px", items: items})))));
@@ -125,7 +125,7 @@ function PlanList(p){
             onRemove: function(){ if(S.planOpen === id) S.planOpen = null; removeToSide(t, id); }})));
     }
     return h(T.PlanCard, {key: id, dataId: id, time: it.time || "—", title: it.title || "Adsız plan", note: it.note, category: dsCat,
-      categoryLabel: D.CATS[it.cat], link: it.link ? "Bilgi" : undefined, href: it.link || undefined, extra: extra || (it.critical ? "Kesin saat" : undefined), extraIcon: extra ? "cash" : (it.critical ? "warning" : undefined),
+      categoryLabel: D.CATS[it.cat], link: it.link ? "Bilgi" : undefined, href: it.link || undefined, extra: extra || (it.critical ? "Hatırlatma" : undefined), extraIcon: extra ? "cash" : (it.critical ? "bell" : undefined),
       critical: it.critical, compact: A.isPhone, selected: nx && nx.id === id,
       onEdit: function(){ S.dialog = {kind: "plan", id: id}; A.render(); },
       onRemove: function(){ removeToSide(t, id); }}, nx && nx.id === id ? h(F, null, h(A.Glow), h(NextTag, {n: nx})) : null);

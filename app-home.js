@@ -417,7 +417,7 @@ function NotifSection(){
   }
   var desc = {install: "iPhone'da bildirim almak için uygulamayı ana ekrana ekle ve oradan aç.", unsupported: "Bu tarayıcı bildirimleri desteklemiyor.",
     denied: "Bildirimlere izin verilmemiş. iPhone'da Ayarlar > Bildirimler > Triplanner'dan açabilirsin."}[st[0]]
-    || "Sohbette yeni mesaj, biri harcama ya da plan ekleyince; uçuştan 3 saat, diğer yolculuklardan ve kesin saatli planlardan 1 saat önce.";
+    || "Sohbette yeni mesaj, biri harcama ya da plan ekleyince; uçuştan 3 saat, diğer yolculuklardan ve hatırlatma istediğin planlardan 1 saat önce.";
   return h("section", {className: "app-psec", "aria-labelledby": "ps-notif"},
     h("h2", {id: "ps-notif", className: "label app-muted"}, "Bildirimler"),
     h("div", {className: "app-plist"},

@@ -56,7 +56,7 @@ function PlanDialog(p){
   }
   var whereOpts = t.days.map(function(d){ return {label: A.dayLabel(t, d.id, true) + ", " + A.dayTitle(t, d), value: d.id}; }).concat([{label: "Kenar listesi, çıkardıkların", value: "removed"}, {label: "Kenar listesi, öneriler", value: "ideas"}]);
   var linked = it ? t.expenses.filter(function(e){ return e.ref === it.id; }) : [];
-  var crit = h(T.Checkbox, {label: "Kesin saat", description: A.isPhone ? "Kaçırılmaması gereken saat." : "Kaçırılmaması gereken bir saat (uçuş, sınır, rezervasyon).", checked: v.critical, onChange: function(x){ set("critical", x); }});
+  var crit = h(T.Checkbox, {label: "1 saat önce hatırlat", description: "Kaçırılmaması gereken saat: kartta öne çıkar, bildirimin açıksa 1 saat önce haber verilir.", checked: v.critical, onChange: function(x){ set("critical", x); }});
   /* telefonda saat tekerlekle, ülke saati düğmeyle seçilir */
   /* deneme: bu formda kayan başlıklı alanlar */
   var timeField = h(F, null, h(A.TimeInput, {label: "Saat", value: v.time, zones: A.tripZones(t), onChange: function(x){ set("time", x); }}), crit);
@@ -162,7 +162,8 @@ function TransitSheet(p){
       h(T.TextField, {label: v.mode === "plane" ? "Biniş saati" : "Kalkış saati", value: v.time, placeholder: "08:40", onChange: function(x){ set("time", x); }, hint: "Ülke saati farklıysa sonuna TR ya da GE yaz."}),
       h(T.TextField, {label: v.mode === "plane" ? "İniş saati" : "Varış saati", optional: true, value: v.end, placeholder: "11:00", onChange: function(x){ set("end", x); }})),
     /* saatle ilgili seçenekler saatlerin hemen altında (planlardaki gibi) */
-    h(T.Checkbox, {label: "Kesin saat", description: "Kaçırılmaması gereken saat; kartta öne çıkar ve 1 saat önce hatırlatılır.", checked: v.critical, onChange: function(x){ set("critical", x); }}),
+    /* yolculuklar kendiliğinden hatırlatılır: uçuş 3 saat, diğerleri 1 saat önce */
+    v.time && !flex ? h("p", {className: "app-hint"}, h(T.Icon, {name: "bell", size: 14}), v.mode === "plane" ? "Uçuştan 3 saat önce hatırlatılır." : "Yola çıkmadan 1 saat önce hatırlatılır.") : null,
     flexOk ? h(T.Checkbox, {label: "Saati esnek", description: "Belli bir bileti ya da saati olmayan yolculuk. Ulaşım'da sade bir satır olarak durur.", checked: v.flex, onChange: function(x){ set({flex: x, flexTouched: true}); }}) : null);
   else if(step[0] === 2){
     var tkSum = [v.carrier, v.code, v.seat].map(function(x){ return String(x || "").trim(); }).filter(Boolean).concat(v.ticket ? ["dosya ekli"] : []).join(", ");
@@ -365,7 +366,7 @@ function Activity(){
 var PUSH_SLIDES = [
   {k: "chat", title: "Mesajları kaçırma", text: "Yol arkadaşların sohbete yazınca kimin hangi geziden yazdığını hemen görürsün."},
   {k: "add", title: "Eklenenlerden haberin olsun", text: "Biri harcama, plan ya da yolculuk ekleyince bildirim gelir."},
-  {k: "remind", title: "Uçuşunu unutma", text: "Uçuştan 3 saat, kesin saatli planlardan 1 saat önce hatırlatırız."}
+  {k: "remind", title: "Uçuşunu unutma", text: "Uçuştan 3 saat, hatırlatma istediğin planlardan 1 saat önce haber veririz."}
 ];
 /* her sayfa kendi konusunu canlandırır: sohbet balonları, listeye düşen harcama, uçan uçak ve geri sayım */
 var ROUTE = "M16 98 C 96 92, 150 30, 304 14";

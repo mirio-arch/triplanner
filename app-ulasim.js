@@ -253,7 +253,7 @@ function TicketCard(p){
       it.ticket ? h("button", {type: "button", className: "app-ticket__file", onClick: function(ev){ openTicket(e.id, ev); }},
         h(T.Icon, {name: "paperclip", size: 14}), h("span", null, "Bileti aç")) : null,
       it.priceAmount ? h(T.Chip, {tone: "outline", icon: "cash"}, A.money(t, it.priceAmount, it.priceCur)) : null,
-      it.critical ? h(T.Chip, {tone: "warning", icon: "warning"}, "Kesin saat") : null,
+      it.critical ? h(T.Chip, {tone: "warning", icon: "bell"}, "Hatırlatma") : null,
       !(r[0] || r[1]) && !e.past ? h("button", {type: "button", className: "app-ticket__file is-ghost", onClick: function(ev){ ev.stopPropagation(); S.dialog = {kind: "transit", id: e.id, step: 1}; A.render(); }},
         h(T.Icon, {name: "plus", size: 14}), h("span", null, "Güzergâh ekle")) : null),
     A.isPhone ? h(A.Expand, {open: expanded}, h(Actions, {it: it, id: e.id, day: e.day.id})) : null);
@@ -300,7 +300,7 @@ function Detail(p){
     h("div", {className: "app-row app-row--wrap"},
       it.duration ? h(T.Chip, {tone: "outline", icon: "clock"}, it.duration) : null,
       it.priceAmount ? h(T.Chip, {tone: "outline", icon: "cash"}, A.money(t, it.priceAmount, it.priceCur)) : h(T.Chip, {tone: "outline", icon: "cash"}, "Fiyat girilmedi"),
-      it.critical ? h(T.Chip, {tone: "warning", icon: "warning"}, "Kesin saat") : null),
+      it.critical ? h(T.Chip, {tone: "warning", icon: "bell"}, "Hatırlatma") : null),
     it.ticket ? h(T.Button, {icon: "paperclip", full: true, onClick: function(e){ openTicket(id, e); }}, "Bileti aç") : null,
     h(Actions, {it: it, id: id, day: day}));
 }
