@@ -126,7 +126,9 @@ function TransitSheet(p){
     x.cat = "ulasim"; x.mode = v.mode; x.origin = D.str(v.origin.trim(), 80); x.dest = D.str(v.dest.trim(), 80);
     x.title = D.str(it && v.title && v.title !== (parts ? parts.join(" → ") : "") && v.title !== title && !/→/.test(v.title) ? v.title : title, 160);
     ["carrier", "code", "seat"].forEach(function(k){ var val = D.str(String(v[k] || "").trim(), k === "carrier" ? 60 : (k === "code" ? 24 : 40)); if(val) x[k] = val; else delete x[k]; });
-    ["fromCode", "toCode"].forEach(function(k){ var val = v.mode === "plane" ? String(v[k] || "").trim().toUpperCase().slice(0, 5) : ""; if(val) x[k] = val; else delete x[k]; });
+    /* havalimanı kodu şehirden kendiliğinden bulunur */
+    var codes = {fromCode: v.mode === "plane" ? D.airportOf(v.origin) : "", toCode: v.mode === "plane" ? D.airportOf(v.dest) : ""};
+    ["fromCode", "toCode"].forEach(function(k){ if(codes[k]) x[k] = codes[k]; else delete x[k]; });
     if(!flexOk) delete x.flex; else if(v.flexTouched || typeof x.flex === "boolean") x.flex = !!v.flex;
     if(v.ticket) x.ticket = v.ticket; else delete x.ticket;
     x.time = D.str(v.time.trim(), 40); x.end = D.str(v.end.trim(), 20); x.duration = D.str(v.duration.trim(), 40); x.note = D.str(v.note, 800); x.link = fixLink(v.link); x.critical = !!v.critical;
@@ -147,11 +149,9 @@ function TransitSheet(p){
   if(step[0] === 0) body = h("div", {className: "app-modetiles"}, h(T.RadioGroup, {label: "Nasıl gidiyorsun?", variant: "tiles", columns: 3, value: v.mode, onChange: function(x){ set(v.flexTouched ? {mode: x} : {mode: x, flex: A.isFlexTransit({mode: x})}); },
     items: MODE_ITEMS.filter(function(m){ return m[0] !== "border" || (it && A.modeOf(it) === "border"); }).map(function(m){ return {label: m[1], value: m[0], icon: m[2]}; })}));
   else if(step[0] === 1) body = h("div", {className: "app-stack"},
-    h(T.TextField, {label: A.req(v.mode === "border" ? "Sınır kapısı" : "Nereden"), value: v.origin, placeholder: v.mode === "border" ? "Sarp" : "Batum", onChange: function(x){ set("origin", x); err[1](""); }, autoFocus: !A.isPhone}),
-    v.mode === "border" ? null : h(T.TextField, {label: A.req("Nereye"), value: v.dest, placeholder: "Kutaisi", onChange: function(x){ set("dest", x); err[1](""); }}),
-    v.mode === "plane" ? h("div", {className: "app-two"},
-      h(T.TextField, {label: "Kalkış kodu", optional: true, value: v.fromCode, placeholder: "IST", maxLength: 5, onChange: function(x){ set("fromCode", x.toUpperCase()); }}),
-      h(T.TextField, {label: "Varış kodu", optional: true, value: v.toCode, placeholder: "RZV", maxLength: 5, onChange: function(x){ set("toCode", x.toUpperCase()); }})) : null,
+    v.mode === "border" ? h(T.TextField, {label: A.req("Sınır kapısı"), value: v.origin, placeholder: "Sarp", onChange: function(x){ set("origin", x); err[1](""); }, autoFocus: !A.isPhone})
+      : h(A.CityInput, {label: A.req("Nereden"), value: v.origin, placeholder: v.mode === "plane" ? "İstanbul" : "Batum", mode: v.mode, trip: t, autoFocus: !A.isPhone, onChange: function(x){ set("origin", x); err[1](""); }}),
+    v.mode === "border" ? null : h(A.CityInput, {label: A.req("Nereye"), value: v.dest, placeholder: v.mode === "plane" ? "Kayseri" : "Kutaisi", mode: v.mode, trip: t, onChange: function(x){ set("dest", x); err[1](""); }}),
     err[0] ? h("p", {className: "body-sm tp-field__error", role: "alert", style:{margin:0}}, err[0]) : null,
     A.isPhone ? h("div", {className: "tp-field"}, h("span", {className: "label tp-field__label"}, "Gün"), h(A.DayWheel, {t: t, id: "trdw", noPre: true, label: "Gün", value: v.day, onChange: function(x){ set("day", x); }}))
       : h(T.Select, {label: "Gün", value: v.day, options: dayOpts, onChange: function(x){ set("day", x); }}),
@@ -206,8 +206,10 @@ function TransitSheet(p){
         h("div", {style:{minWidth:0}}, h("div", {className: "body-sm-strong"}, r[1]), h("div", {className: "body-sm app-muted"}, r[2])));
     }));
   }
+  /* pencere adımlar arasında yerinde kalır; yalnız içerik kayarak değişir, yükseklik yumuşakça uyar */
+  body = h(A.SmoothHeight, null, h("div", {key: step[0], className: dir[0] === "back" ? "tp-enter-back" : "tp-enter-forward"}, body));
   return h(T.Sheet, {title: it ? "Yolculuğu düzenle" : "Ulaşım ekle", eyebrow: (step[0] + 1) + "/4", steps: ["Tür", "Güzergah", "Ayrıntı", "Kontrol"], current: step[0],
-    placement: A.isPhone ? "bottom" : "right", direction: dir[0], key: step[0],
+    placement: A.isPhone ? "bottom" : "right", direction: "none",
     primaryLabel: step[0] === 3 ? (it ? "Kaydet" : "Ekle") : "Devam", primaryIconEnd: step[0] === 3 ? undefined : "arrow-right", primaryIcon: step[0] === 3 ? "check" : undefined,
     secondaryLabel: step[0] === 0 ? "Vazgeç" : "Geri", onPrimary: next, onSecondary: back, onClose: ask}, body,
     it && step[0] === 0 ? h("div", {style:{marginTop: "var(--space-4)"}}, h(T.Button, {variant: "ghost", icon: "trash", onClick: function(){
@@ -494,7 +496,10 @@ A.Dialogs = function(){
   if(!d){ S.dirty = false; S.askClose = false; S._dlgKey = null; return null; }
   /* başka bir pencere açıldıysa değişiklik izi sıfırlanır */
   var key = d.kind + ":" + (d.id || d.newIn || "");
-  if(S._dlgKey !== key){ S._dlgKey = key; S.dirty = false; S.askClose = false; }
+  if(S._dlgKey !== key){
+    if(S._dlgKey){ var root = document.documentElement; root.classList.add("app-dlgswap"); clearTimeout(A._swapT); A._swapT = setTimeout(function(){ root.classList.remove("app-dlgswap"); }, 500); }
+    S._dlgKey = key; S.dirty = false; S.askClose = false;
+  }
   var main = h(Route), q = S.askClose ? h(Discard, {key: "discard"}) : null;
   return q ? h(F, null, main, q) : main;
 };

@@ -239,10 +239,10 @@ function TicketCard(p){
       h("span", {style: {flex: 1}}),
       carrier ? h("span", {className: "label app-muted app-ellipsis"}, carrier) : h("span", {className: "label app-muted"}, D.MODES[mode])),
     r[0] || r[1] ? h("div", {className: "app-ticket__route"},
-      h(Ends, {code: it.fromCode, city: r[0], time: clock(it.time), zone: zoneOf(it.time)}),
+      h(Ends, {code: it.fromCode || (mode === "plane" ? D.airportOf(r[0]) : ""), city: r[0], time: clock(it.time), zone: zoneOf(it.time)}),
       h("div", {className: "app-ticket__line", "aria-hidden": "true"}, h("span", {className: "app-ticket__mode"}, h(T.Icon, {name: MODE_ICON[mode] || "route", size: 18})),
         it.duration ? h("span", {className: "app-ticket__dur body-sm app-muted"}, it.duration) : null),
-      h(Ends, {code: it.toCode, city: r[1], time: clock(endOf(it)), zone: zoneOf(endOf(it)) || (endOf(it) ? zoneOf(it.time) : ""), right: true}))
+      h(Ends, {code: it.toCode || (mode === "plane" ? D.airportOf(r[1]) : ""), city: r[1], time: clock(endOf(it)), zone: zoneOf(endOf(it)) || (endOf(it) ? zoneOf(it.time) : ""), right: true}))
     : h("div", {className: "app-ticket__route is-plain"},
       h("div", {style: {minWidth: 0, flex: 1}}, h("span", {className: "app-ticket__title heading"}, it.title || "Yolculuk"),
         h("span", {className: "app-ticket__time"}, clock(it.time) || it.time, zoneOf(it.time) ? h("small", null, " " + zoneOf(it.time)) : null, endOf(it) ? " → " + clock(endOf(it)) : "")),

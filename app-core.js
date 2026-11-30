@@ -530,6 +530,55 @@ A.CountryPicker = function(p){
 function fold(x){ return low(x).replace(/ş/g, "s").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ü/g, "u").replace(/ç/g, "c").replace(/ğ/g, "g").replace(/â/g, "a"); }
 var POPULAR = ["Roma", "Paris", "Barselona", "Amsterdam", "Prag", "Viyana", "Tiflis", "Saraybosna", "Londra", "Tokyo", "Marakeş", "Dubai"];
 /* arama kutusu seçilince pencerede üste kaysın: klavye açıkken sonuçlar görünsün */
+/* İçerik değişince yükseklik birden zıplamasın: ölçüp yumuşakça uzar/kısalır */
+A.SmoothHeight = function(p){
+  var inner = React.useRef(null), hgt = React.useState(null);
+  React.useLayoutEffect(function(){
+    var el = inner.current; if(!el || !window.ResizeObserver) return;
+    var ro = new ResizeObserver(function(){ hgt[1](el.offsetHeight); });
+    ro.observe(el); hgt[1](el.offsetHeight);
+    return function(){ ro.disconnect(); };
+  }, []);
+  return h("div", {className: "app-smoothh", style: hgt[0] == null ? null : {height: hgt[0]}}, h("div", {ref: inner}, p.children));
+};
+
+/* Şehir girişi: yazdıkça öneri çıkar (gezinin şehirleri önce). Uçakta yanında havalimanı kodu görünür; kod kullanıcıdan istenmez. */
+A.CityInput = function(p){
+  var open = React.useState(false), t = p.trip, plane = p.mode === "plane", q = fold(p.value || "").trim();
+  var tripC = (t && t.dest || []).filter(function(x){ return x.n; }).map(function(x){ return x.n; });
+  var seen = {}, cands = [];
+  function add(name, cc, code){ var k = fold(name); if(seen[k]) return; seen[k] = true; cands.push({name: name, cc: cc, code: code || (plane ? D.airportOf(name) : ""), alias: ""}); }
+  tripC.forEach(function(n){ var row = D.CITIES.filter(function(x){ return x[0] === n; })[0]; add(n, row ? row[1] : "", ""); });
+  var pool = D.CITIES.map(function(x){ return {name: x[0], cc: x[1], alias: x[2] || ""}; });
+  if(plane) D.AIRPORTS.forEach(function(a){ if(!D.CITIES.some(function(x){ return x[0] === a[0]; })) pool.push({name: a[0], cc: a[2], alias: "", code: a[1]}); });
+  var list;
+  if(!q) list = cands.slice(0, 6);
+  else {
+    var up = (p.value || "").trim().toUpperCase();
+    pool.forEach(function(x){
+      var f = fold(x.name), al = fold(x.alias), code = x.code || (plane ? D.airportOf(x.name) : "");
+      var hit = f.indexOf(q) === 0 ? 0 : (al && (" " + al).indexOf(" " + q) > -1) ? 1 : (plane && code && code === up) ? 0 : f.indexOf(q) > 0 ? 2 : -1;
+      if(hit > -1) cands.push({name: x.name, cc: x.cc, code: code, rank: hit + (tripC.indexOf(x.name) > -1 ? -1 : 0)});
+    });
+    list = cands.filter(function(x){ return x.rank !== undefined; }).sort(function(a, b){ return a.rank - b.rank; }).slice(0, 6);
+  }
+  var exact = list.length === 1 && fold(list[0].name) === q;
+  var show = open[0] && list.length && !exact;
+  function pick(x){ p.onChange(x.name); open[1](false); }
+  return h("div", {className: "app-cityin", onFocus: function(){ open[1](true); }, onBlur: function(){ setTimeout(function(){ open[1](false); }, 150); }},
+    h(T.TextField, {label: p.label, value: p.value, placeholder: p.placeholder, autoFocus: p.autoFocus, error: p.error, autoComplete: "off",
+      onChange: function(v){ open[1](true); p.onChange(v); }}),
+    plane && !show && D.airportOf(p.value) ? h("p", {className: "body-sm app-muted app-cityin__code"}, h(T.Icon, {name: "plane", size: 14}), "Havalimanı: " + D.airportOf(p.value)) : null,
+    show ? h("ul", {className: "app-cityin__list", role: "listbox", "aria-label": "Öneriler"}, list.map(function(x){
+      var cn = D.COUNTRY[x.cc];
+      return h("li", {key: x.name, role: "option", "aria-selected": "false", className: "app-cityin__opt", tabIndex: -1,
+          onPointerDown: function(e){ e.preventDefault(); }, onClick: function(){ pick(x); }},
+        h("span", {className: "app-cityin__flag", "aria-hidden": "true"}, A.flag(x.cc) || ""),
+        h("span", {className: "app-cityin__text"}, h("span", {className: "body"}, x.name), cn ? h("span", {className: "body-sm app-muted"}, cn[1]) : null),
+        x.code ? h("span", {className: "app-cityin__iata"}, x.code) : null);
+    })) : null);
+};
+
 /* Nereye? seçici: seçilenler bayraklı etiket. Telefonda kendi alt penceresinde açılır (arama üstte, liste pencerenin tamamında,
    altta Tamam); masaüstünde formun içinde. Satıra dokunmak seçer, tekrar dokunmak çıkarır; seçili satırın sağında dolu onay işareti var. */
 A.PlacePicker = function(p){
