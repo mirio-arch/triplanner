@@ -32,7 +32,12 @@ self.addEventListener("fetch", function(e){
   var req = e.request; if(req.method !== "GET") return;
   var url = new URL(req.url);
   if(url.origin === self.location.origin){
-    if(req.mode === "navigate") { e.respondWith(networkFirst(new Request(self.registration.scope))); return; }
+    if(req.mode === "navigate"){
+      /* uygulama adresi uygulamayı açar; gizlilik, koşullar ve anahtar sayfası kendileri açılır */
+      var root = new URL(self.registration.scope).pathname;
+      if(url.pathname === root || url.pathname === root + "index.html"){ e.respondWith(networkFirst(new Request(self.registration.scope))); return; }
+      e.respondWith(networkFirst(req)); return;
+    }
     e.respondWith(networkFirst(req)); return;
   }
   if(url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com"){ e.respondWith(cacheFirst(FONTS, req)); return; }
