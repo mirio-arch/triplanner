@@ -1364,3 +1364,6 @@ a{color:var(--foreground-secondary)}
 .app-ff--time .app-ff__input::-webkit-calendar-picker-indicator{margin-left:auto}
 .app-ff--time .app-ff__input::-webkit-calendar-picker-indicator{position:absolute;right:14px;top:50%;transform:translateY(-50%);margin:0}
 .app-ff--time.is-filled .app-ff__input::-webkit-calendar-picker-indicator{right:46px}
+/* telefonda sayfa yana kaymaz: grafik ipuçları gibi kenara taşan öğeler kaydırma alanını genişletmez */
+.app-tphone__list{overflow-x:hidden}
+.app-phonepage{overflow-x:clip}
