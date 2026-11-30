@@ -75,7 +75,10 @@ B.signIn = function(){
 B.signOut = function(){
   var done = function(){ clearLocal(); location.replace(location.pathname); };
   if(!sb){ done(); return; }
-  sb.auth.signOut().then(done, done);
+  var out = function(){ sb.auth.signOut().then(done, done); };
+  /* çıkış yapınca bu cihaza bildirim gelmesin */
+  var off = B.push && B.push.supported() ? B.push.disable() : Promise.resolve();
+  Promise.race([off, new Promise(function(r){ setTimeout(r, 2500); })]).then(out, out);
 };
 B.start = function(onIn){
   if(!sb){ emit(); return; }
@@ -121,6 +124,7 @@ function makeDb(){
       if(first){ var a = A(); if(a && a.route) a.route(); }
       rerender();
       if(B.joinedTrip) openJoined();
+      if(B.openChatFor) openChatTarget();
       if(again){ again = false; fetchAll(); }
     }, function(){ inflight = false; });
   }
@@ -354,6 +358,63 @@ B.Account = function(p){
     }}),
     msg[0] ? h("p", {className: "body-sm tpb-login__warn", role: "alert", style: {margin: 0}}, msg[0]) : null);
 };
+
+/* ---------- Telefona bildirim (Web Push) ---------- */
+var PUSH_URL = cfg.supabaseUrl ? String(cfg.supabaseUrl).replace(/\/$/, "") + "/functions/v1/push" : "", pushKey = null;
+function fromB64u(s){ var p = s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4), b = atob(p), out = new Uint8Array(b.length); for(var i = 0; i < b.length; i++) out[i] = b.charCodeAt(i); return out; }
+B.push = {
+  isIOS: /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
+  standalone: function(){ return navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches); },
+  supported: function(){ return !!(sb && PUSH_URL && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window); },
+  permission: function(){ return "Notification" in window ? Notification.permission : "unsupported"; },
+  /* açık anahtar önceden alınır: izin penceresi dokunuşun hemen ardından açılmalı */
+  prepare: function(){
+    if(pushKey) return Promise.resolve(pushKey);
+    return fetch(PUSH_URL).then(function(r){ return r.ok ? r.json() : Promise.reject(new Error("key")); }).then(function(j){ if(!j || !j.key) throw new Error("key"); pushKey = j.key; return pushKey; });
+  },
+  current: function(){ return navigator.serviceWorker.getRegistration().then(function(reg){ return reg ? reg.pushManager.getSubscription() : null; }); },
+  enable: function(){
+    var ask = Notification.requestPermission();
+    return Promise.resolve(ask).then(function(p){
+      if(p !== "granted"){ var e = new Error("izin"); e.code = p; throw e; }
+      return Promise.all([navigator.serviceWorker.ready, B.push.prepare()]);
+    }).then(function(x){
+      var reg = x[0];
+      return reg.pushManager.getSubscription().then(function(old){ return old || reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: fromB64u(x[1])}); });
+    }).then(function(sub){
+      var j = sub.toJSON();
+      return sb.rpc("save_push_sub", {ep: sub.endpoint, key: j.keys.p256dh, sec: j.keys.auth}).then(function(r){ if(r.error) throw r.error; return true; });
+    });
+  },
+  disable: function(){
+    return B.push.current().then(function(sub){
+      if(!sub) return;
+      var ep = sub.endpoint;
+      return sb.rpc("remove_push_sub", {ep: ep}).then(function(){ return sub.unsubscribe(); }, function(){ return sub.unsubscribe(); });
+    });
+  }
+};
+
+/* bildirime dokununca: #sohbet-<gezi> sohbeti açar */
+function takeOpen(){
+  var m = /^#sohbet-([A-Za-z0-9]{1,40})$/.exec(location.hash || ""); if(!m) return false;
+  B.openChatFor = m[1];
+  try{ history.replaceState(null, "", location.pathname + location.search + "#" + m[1] + "-tarihler"); }catch(e){}
+  return true;
+}
+takeOpen();
+function openChatTarget(){
+  var id = B.openChatFor, a = A(); if(!id || !a || !a.S.app.trips[id]) return;
+  B.openChatFor = null;
+  setTimeout(function(){
+    if(a.S.cur !== id){ try{ history.replaceState(null, "", a.href("tarihler", "", id)); }catch(e){} a.route(); }
+    if(a.openChat) a.openChat();
+  }, 0);
+}
+window.addEventListener("hashchange", function(){ if(takeOpen()){ var a = A(); if(a && a.route) a.route(); openChatTarget(); } });
+if("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", function(e){
+  var d = e.data; if(d && d.type === "open" && typeof d.hash === "string" && /^#[\w-]{1,80}$/.test(d.hash)) location.hash = d.hash;
+});
 
 function inviteUrl(tok){ return location.origin + location.pathname + "#davet-" + tok; }
 function randomToken(){

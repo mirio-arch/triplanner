@@ -1091,3 +1091,8 @@ a{color:var(--foreground-secondary)}
 /* alt menü ekranın altına biraz daha yakın */
 .app-phonenav{padding-bottom:max(calc(env(safe-area-inset-bottom,0px) - 6px),0px)}
 .app-phonenav .tp-bottomnav{padding-bottom:var(--space-2)}
+/* profil: bildirim anahtarı */
+.app-prow2--switch .tp-switch{pointer-events:none}
+.app-prow2--switch[aria-checked="true"] .tp-switch{background:var(--background-primary)}
+.app-prow2--switch[aria-checked="true"] .tp-switch__thumb{transform:translateX(18px)}
+.app-prow2--switch.is-locked{opacity:.55;cursor:default}

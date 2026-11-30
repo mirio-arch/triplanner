@@ -1,6 +1,6 @@
 /* Triplanner çevrimdışı katmanı: uygulama dosyaları önce ağdan, olmazsa önbellekten gelir. */
-var VERSION = "3a96e95722";
-var SHELL = ["./","app-chat.js","app-core.js","app-dialogs.js","app-harcama.js","app-hazirlik.js","app-home.js","app-tarihler.js","app-ulasim.js","app.css","backend.js","bundle.css","bundle.js","config.js","data.js","gizlilik.html","icons/apple-touch-icon.png","icons/favicon-64.png","icons/icon-192.png","index.html","kosullar.html","manifest.webmanifest","tokens.css","vendor/Sortable.min.js","vendor/react-dom.production.min.js","vendor/react.production.min.js","vendor/supabase.js","web.css"];
+var VERSION = "0d5ce4714c";
+var SHELL = ["./","app-chat.js","app-core.js","app-dialogs.js","app-harcama.js","app-hazirlik.js","app-home.js","app-tarihler.js","app-ulasim.js","app.css","backend.js","bildirim-anahtari.html","bundle.css","bundle.js","config.js","data.js","gizlilik.html","icons/apple-touch-icon.png","icons/favicon-64.png","icons/icon-192.png","index.html","kosullar.html","manifest.webmanifest","tokens.css","vendor/Sortable.min.js","vendor/react-dom.production.min.js","vendor/react.production.min.js","vendor/supabase.js","web.css"];
 var CACHE = "tp-shell-" + VERSION, MEDIA = "tp-media-v1", FONTS = "tp-fonts-v1";
 
 self.addEventListener("install", function(e){
@@ -37,4 +37,25 @@ self.addEventListener("fetch", function(e){
   }
   if(url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com"){ e.respondWith(cacheFirst(FONTS, req)); return; }
   if(/\/storage\/v1\/object\/sign\//.test(url.pathname)){ e.respondWith(cacheFirst(MEDIA, req)); return; }
+});
+
+/* Telefona bildirim */
+self.addEventListener("push", function(e){
+  var d = {};
+  try{ d = e.data ? e.data.json() : {}; }catch(x){ d = {body: e.data ? e.data.text() : ""}; }
+  var opt = {body: d.body || "", icon: "icons/icon-192.png?v=2", badge: "icons/icon-192.png?v=2", data: {url: typeof d.url === "string" ? d.url : ""}};
+  if(d.tag){ opt.tag = d.tag; opt.renotify = true; }
+  e.waitUntil(self.registration.showNotification(d.title || "Triplanner", opt));
+});
+self.addEventListener("notificationclick", function(e){
+  e.notification.close();
+  var hash = e.notification.data && /^#[\w-]{1,80}$/.test(e.notification.data.url || "") ? e.notification.data.url : "#home";
+  var url = new URL(self.registration.scope).href.split("#")[0] + hash;
+  e.waitUntil(self.clients.matchAll({type: "window", includeUncontrolled: true}).then(function(list){
+    for(var i = 0; i < list.length; i++){
+      var c = list[i];
+      if(c.url.indexOf(self.registration.scope) === 0 && "focus" in c){ c.postMessage({type: "open", hash: hash}); return c.focus(); }
+    }
+    return self.clients.openWindow(url);
+  }));
 });

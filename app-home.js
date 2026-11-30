@@ -376,6 +376,7 @@ function ProfilePage(){
       h("div", {className: "app-seg app-seg--wide", role: "radiogroup", "aria-labelledby": "ps-theme"}, opts.map(function(o){
         return h("button", {key: o[1], type: "button", role: "radio", "aria-checked": theme === o[0] ? "true" : "false", onClick: function(){ A.setTheme(o[0]); }}, h(T.Icon, {name: o[2], size: 16}), h("span", null, o[1]));
       }))),
+    h(NotifSection),
     B && B.session ? h("section", {className: "app-psec", "aria-labelledby": "ps-backup"},
       h("h2", {id: "ps-backup", className: "label app-muted"}, "Yedek"),
       h("div", {className: "app-plist"},
@@ -390,6 +391,41 @@ function ProfilePage(){
   var head = A.isPhone ? null : h("header", {className: "app-pagehead"},
     h("div", {style: {flex: "1 1 320px", minWidth: 0}}, h("h1", {className: "page-title", style: {margin: 0}}, "Profil")));
   return h(F, null, head, A.isPhone ? body : h("div", {className: "tp-shellbody app-body", "data-scroll": true}, body));
+}
+/* Profil: telefona bildirim (yalnız web sürümünde, girişliyken) */
+function NotifSection(){
+  var B = window.TPB, ok = !!(B && B.session && B.push), st = React.useState("load"), err = React.useState("");
+  React.useEffect(function(){
+    if(!ok) return;
+    if(!B.push.supported()){ st[1](B.push.isIOS && !B.push.standalone() ? "install" : "unsupported"); return; }
+    if(B.push.permission() === "denied"){ st[1]("denied"); return; }
+    B.push.prepare().catch(function(){});
+    B.push.current().then(function(s){ st[1](s && B.push.permission() === "granted" ? "on" : "off"); }, function(){ st[1]("off"); });
+  }, [ok]);
+  if(!ok) return null;
+  var on = st[0] === "on", locked = ["install", "unsupported", "denied"].indexOf(st[0]) > -1;
+  function toggle(){
+    if(locked || st[0] === "busy" || st[0] === "load") return;
+    err[1]("");
+    if(on){ st[1]("busy"); B.push.disable().then(function(){ st[1]("off"); }, function(){ st[1]("off"); }); return; }
+    st[1]("busy");
+    B.push.enable().then(function(){ st[1]("on"); A.flash("Bildirimler açık."); }, function(e){
+      if(e && e.code === "denied"){ st[1]("denied"); return; }
+      st[1]("off");
+      if(!(e && e.code === "default")) err[1](e && /key/.test(e.message || "") ? "Bildirim sunucusu henüz kurulmamış." : "Bildirimler açılamadı. Biraz sonra tekrar dene.");
+    });
+  }
+  var desc = {install: "iPhone'da bildirim almak için uygulamayı ana ekrana ekle ve oradan aç.", unsupported: "Bu tarayıcı bildirimleri desteklemiyor.",
+    denied: "Bildirimlere izin verilmemiş. iPhone'da Ayarlar > Bildirimler > Triplanner'dan açabilirsin."}[st[0]]
+    || "Sohbette yeni mesaj, biri harcama ya da plan ekleyince; uçuştan 3 saat, diğer yolculuklardan ve kesin saatli planlardan 1 saat önce.";
+  return h("section", {className: "app-psec", "aria-labelledby": "ps-notif"},
+    h("h2", {id: "ps-notif", className: "label app-muted"}, "Bildirimler"),
+    h("div", {className: "app-plist"},
+      h("button", {type: "button", role: "switch", "aria-checked": on ? "true" : "false", "aria-disabled": locked ? "true" : undefined, className: "app-prow2 app-prow2--switch" + (locked ? " is-locked" : ""), onClick: toggle},
+        h(T.Icon, {name: "bell", size: 18}), h("span", {style: {flex: 1, minWidth: 0}}, "Telefona bildirim gönder"),
+        h("span", {className: "tp-switch", "aria-hidden": "true"}, h("span", {className: "tp-switch__thumb"})))),
+    h("p", {className: "body-sm app-muted", style: {margin: 0}}, desc),
+    err[0] ? h("p", {className: "body-sm tp-field__error", role: "alert", style: {margin: 0}}, err[0]) : null);
 }
 A.ProfilePage = ProfilePage;
 A.homeSubmenu = function(){

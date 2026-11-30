@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Triplanner bildirim anahtarı</title>
+<style>
+  :root{color-scheme:light dark;--bg:#f6f6fb;--card:#fff;--fg:#14152b;--muted:#5b5d78;--line:#e3e3ee;--pri:#4f46e5}
+  @media (prefers-color-scheme:dark){:root{--bg:#0b1030;--card:#141a45;--fg:#f1f1ff;--muted:#a9abd0;--line:#262d63;--pri:#a5b4fc}}
+  body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+  main{max-width:640px;margin:0 auto;padding:32px 20px 48px}
+  h1{font-size:24px;margin:0 0 8px}
+  p{margin:0 0 12px;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0}
+  label{display:block;font-weight:600;margin:0 0 6px}
+  textarea{box-sizing:border-box;width:100%;min-height:74px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:13px/1.4 ui-monospace,Menlo,monospace;resize:none;word-break:break-all}
+  button{appearance:none;border:0;border-radius:12px;padding:12px 16px;font:600 15px system-ui,-apple-system,sans-serif;cursor:pointer}
+  .pri{width:100%;background:var(--pri);color:#fff}
+  @media (prefers-color-scheme:dark){.pri{color:#1e1b4b}}
+  .sec{margin-top:8px;background:transparent;color:var(--pri);border:1px solid var(--line)}
+  .warn{color:inherit;font-weight:600}
+  ol{padding-left:20px;color:var(--muted)} li{margin:4px 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Bildirim anahtarı oluştur</h1>
+  <p>Bu sayfa iki anahtar üretir. Anahtarlar yalnızca bu tarayıcıda oluşur; hiçbir yere gönderilmez, kaydedilmez.</p>
+  <button class="pri" id="go" type="button">Anahtar oluştur</button>
+  <div id="out" hidden>
+    <div class="card">
+      <label for="pub">VAPID_PUBLIC_KEY</label>
+      <textarea id="pub" readonly></textarea>
+      <button class="sec" type="button" data-copy="pub">Kopyala</button>
+    </div>
+    <div class="card">
+      <label for="priv">VAPID_PRIVATE_KEY</label>
+      <textarea id="priv" readonly></textarea>
+      <button class="sec" type="button" data-copy="priv">Kopyala</button>
+      <p class="warn" style="margin-top:12px">Bu gizli anahtarı yalnızca Supabase'e yapıştır. Kimseyle paylaşma, bir yere kaydetme.</p>
+    </div>
+    <p>Supabase panelinde: Edge Functions &gt; Secrets (ya da Project Settings &gt; Edge Functions) bölümünde iki yeni gizli değer ekle:</p>
+    <ol>
+      <li>Ad: <strong>VAPID_PUBLIC_KEY</strong>, değer: üstteki birinci anahtar</li>
+      <li>Ad: <strong>VAPID_PRIVATE_KEY</strong>, değer: ikinci anahtar</li>
+    </ol>
+    <p>Kaydettikten sonra bu sayfayı kapatabilirsin. Sayfayı yenilersen anahtarlar kaybolur; o zaman yenisini oluşturup ikisini birlikte değiştirmen gerekir.</p>
+  </div>
+</main>
+<script>
+(function(){
+  function b64u(buf){ var b = new Uint8Array(buf), s = ""; for(var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  document.getElementById("go").addEventListener("click", function(){
+    crypto.subtle.generateKey({name: "ECDSA", namedCurve: "P-256"}, true, ["sign", "verify"]).then(function(k){
+      return Promise.all([crypto.subtle.exportKey("raw", k.publicKey), crypto.subtle.exportKey("jwk", k.privateKey)]);
+    }).then(function(x){
+      document.getElementById("pub").value = b64u(x[0]);
+      document.getElementById("priv").value = x[1].d;
+      document.getElementById("out").hidden = false;
+      document.getElementById("go").textContent = "Yeniden oluştur";
+    }).catch(function(){ alert("Bu tarayıcı anahtar oluşturamadı. Güncel bir Chrome ya da Safari dene."); });
+  });
+  document.addEventListener("click", function(e){
+    var id = e.target && e.target.getAttribute("data-copy"); if(!id) return;
+    var ta = document.getElementById(id); ta.select();
+    (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject()).catch(function(){ document.execCommand("copy"); });
+    e.target.textContent = "Kopyalandı"; setTimeout(function(){ e.target.textContent = "Kopyala"; }, 1500);
+  });
+})();
+</script>
+</body>
+</html>
