@@ -491,6 +491,24 @@ A.FloatField = function(p){
       h("label", {htmlFor: id, className: "app-ff__label"}, p.label, p.required ? h("span", {className: "app-req", "aria-hidden": "true"}, " *") : null)),
     p.error ? h("p", {id: id + "-e", className: "body-sm tp-field__error", role: "alert", style: {margin: "6px 0 0"}}, p.error) : null);
 };
+/* Saat: telefonun kendi saat seçicisiyle (iPhone'da alttan tekerlek açılır); yanında hangi ülkenin saati */
+var tiSeq = 0;
+A.TimeInput = function(p){
+  var id = React.useRef("ti" + (++tiSeq)).current, sp = A.splitTime(p.value), zones = p.zones || [], shown = sp.zone || (zones.length ? zones[zones.length - 1][0] : "");
+  function compose(clock, zone){ return clock ? sp.pre + clock + (zone ? " " + zone : "") : ""; }
+  var hhmm = /^\d{1,2}[:.]\d{2}$/.test(sp.clock || "") ? sp.clock.replace(".", ":").replace(/^(\d):/, "0$1:") : "";
+  return h("div", {className: "app-timein"},
+    h("div", {className: "tp-field app-timein__f"},
+      h("div", {className: "app-ff app-ff--time" + (hhmm ? " is-filled" : "")},
+        h("input", {id: id, type: "time", className: "app-ff__input body", value: hhmm, step: 300,
+          onChange: function(e){ p.onChange(compose(e.target.value, sp.zone || (e.target.value && zones.length ? shown : ""))); }}),
+        h("label", {htmlFor: id, className: "app-ff__label app-ff__label--up"}, p.label || "Saat"),
+        hhmm ? h("button", {type: "button", className: "app-timein__clear", "aria-label": "Saati kaldır", onClick: function(){ p.onChange(""); }}, h(T.Icon, {name: "close", size: 16})) : h("span", {className: "app-timein__ph", "aria-hidden": "true"}, "Saat seç"))),
+    zones.length > 1 ? h("div", {className: "app-curseg app-timein__zones" + (hhmm ? "" : " is-off"), role: "radiogroup", "aria-label": "Hangi ülkenin saati?"}, zones.map(function(z){
+      return h("button", {key: z[0], type: "button", role: "radio", "aria-checked": shown === z[0] ? "true" : "false", "aria-label": z[1] + " saati", title: z[1], disabled: !hhmm,
+        onClick: function(){ p.onChange(compose(sp.clock, z[0])); }}, z[0]);
+    })) : null);
+};
 /* Kayan başlıklı düzende saat: seçim kutusu gibi görünür, dokununca tekerlek altında açılır */
 A.ClockSelect = function(p){
   var open = React.useState(false), ever = React.useState(false), sp = A.splitTime(p.value);

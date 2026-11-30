@@ -1280,3 +1280,16 @@ a{color:var(--foreground-secondary)}
 .app-ffform>.tp-check,.app-ffform .tp-check{margin-top:-6px}
 .app-clocksel__body{padding:12px 2px 2px}
 .app-select--float.is-open .app-select__chev{transform:rotate(180deg)}
+/* saat: telefonun kendi seçicisi; yanında ülke saati */
+.app-timein{display:flex;align-items:center;gap:10px}
+.app-timein__f{flex:1;min-width:0}
+.app-ff--time .app-ff__input{-webkit-appearance:none;appearance:none;display:flex;align-items:center;text-align:left;padding-right:48px;min-width:0;font-variant-numeric:tabular-nums}
+.app-ff--time .app-ff__input::-webkit-date-and-time-value{text-align:left;margin:0}
+.app-ff--time .app-ff__input::-webkit-calendar-picker-indicator{opacity:.5;cursor:pointer}
+.app-ff--time:not(.is-filled) .app-ff__input:not(:focus),.app-ff--time:not(.is-filled) .app-ff__input:not(:focus)::-webkit-datetime-edit{color:transparent}
+.app-timein__ph{position:absolute;left:15px;top:50%;transform:translateY(-50%);color:var(--foreground-weak);font:400 16px var(--font-sans);pointer-events:none}
+.app-ff--time .app-ff__input:focus~.app-timein__ph{display:none}
+.app-timein__clear{position:absolute;right:10px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:var(--background-sunken);color:var(--foreground-weak);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.app-timein__clear .tp-icon{--tp-duo:currentColor}
+.app-timein__zones{flex:none;transition:opacity .2s ease}
+.app-timein__zones.is-off{opacity:.45}
