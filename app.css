@@ -1318,3 +1318,49 @@ a{color:var(--foreground-secondary)}
 .app-phonehead__trip:active{background:rgba(255,255,255,.16);transform:scale(.98)}
 .app-phonehead__trip .app-phonehead__name{font:700 15px/18px var(--font-sans)}
 .app-phonehead__trip .app-phonehead__sub{font:500 11px/14px var(--font-sans)}
+
+/* ---- kayan başlıklı alanlar: uygulama geneli ---- */
+.app-ff__input{background:var(--ff-bg,var(--background-raised))}
+/* başlık çerçeveye çıkınca yalnız alt yarısı alanın rengini alır: renkli zeminlerde kutu izi kalmaz */
+.app-ff__label{background:linear-gradient(to bottom,transparent 46%,var(--ff-bg,var(--background-raised)) 46%)}
+.app-ff__input::placeholder{color:transparent;transition:color .2s ease}
+.app-ff__input:focus::placeholder{color:var(--foreground-weak)}
+.app-ff__msg{margin:0}
+.app-ff__msg.app-hint{margin:0}
+.tp-field>.app-ff__msg.tp-field__error{display:flex;align-items:flex-start;gap:6px;font:400 12px/16px var(--font-sans)}
+/* düğme olan alanlar (tarih, yer, saat): boşken başlık içeride; seçim ya da açıkken çerçevede */
+.app-ff--btn .app-ff__input{display:flex;align-items:center;gap:6px;padding-right:44px;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;min-width:0}
+.app-ff--btn .app-ff__input>.app-ellipsis{min-width:0}
+.app-ff--btn:not(.is-filled):not(.is-open) .app-ff__input+.app-ff__label{transform:translateY(16px);font-weight:400;color:var(--foreground-weak)}
+.app-ff--btn.is-open .app-ff__input{border-color:var(--border-focus);box-shadow:0 0 0 3px var(--background-primary-weak)}
+.app-ff--btn.is-open .app-ff__label{color:var(--foreground-primary)}
+.app-ff--btn.is-invalid .app-ff__input{border-color:var(--border-danger)}
+.app-ff--btn.is-invalid .app-ff__label{color:var(--foreground-danger)}
+.app-ff__end{position:absolute;right:14px;top:17px;color:var(--foreground-weak);pointer-events:none;--tp-duo:currentColor}
+/* tasarım sistemi alanları sarılınca (tutar, geniş ekranda seçim kutusu) */
+.app-ffw{position:relative;display:flex;flex-direction:column;gap:var(--space-2);min-width:0}
+.app-ffw .tp-field__label{position:absolute !important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.app-ffw .tp-input{height:52px;border-radius:12px;border-color:var(--border-strong);background:var(--ff-bg,var(--background-raised));font-size:16px}
+.app-ffw .tp-input:focus{border-color:var(--border-focus);box-shadow:0 0 0 3px var(--background-primary-weak);outline:none}
+.app-ffw>.app-ff__label{z-index:2}
+.app-ffw.is-filled>.app-ff__label,.app-ffw:focus-within>.app-ff__label{transform:translateY(-10px) scale(.75);font-weight:500}
+.app-ffw:focus-within>.app-ff__label{color:var(--foreground-primary)}
+.app-ffw .tp-input::placeholder{color:transparent;transition:color .2s ease}
+.app-ffw .tp-input:focus::placeholder{color:var(--foreground-weak)}
+.app-ffw.is-invalid .tp-input{border-color:var(--border-danger);box-shadow:inset 0 0 0 1px var(--border-danger)}
+.app-ffw.is-invalid>.app-ff__label{color:var(--foreground-danger)}
+.app-ffmoney .tp-money__cur{top:8px;bottom:8px}
+.app-ffmoney>.app-ff__label{max-width:calc(100% - 120px)}
+.app-fsel .tp-trigger{padding-left:14px}
+/* yer seçici: kutunun altında seçilenler */
+.app-cpick{gap:10px}
+/* iki saat yan yana: açılır pencere iki alanın genişliğinde */
+.app-timepair{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.app-timepair>.app-timein--pop{position:static}
+.app-timepair .app-timepop{top:calc(100% + 6px)}
+.app-timepair--stack{grid-template-columns:1fr;gap:22px}
+/* geniş ekranda saat alanının simgesi sağda */
+.app-ff--time .app-ff__input::-webkit-datetime-edit{flex:1}
+.app-ff--time .app-ff__input::-webkit-calendar-picker-indicator{margin-left:auto}
+.app-ff--time .app-ff__input::-webkit-calendar-picker-indicator{position:absolute;right:14px;top:50%;transform:translateY(-50%);margin:0}
+.app-ff--time.is-filled .app-ff__input::-webkit-calendar-picker-indicator{right:46px}

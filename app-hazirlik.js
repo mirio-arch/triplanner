@@ -20,11 +20,11 @@ function CheckForm(p){
     A.commit(); A.flash(c ? "Madde güncellendi." : "“" + f.title.trim() + "” eklendi.");
     if(c || p.onDone) (p.onDone || function(){})(); else st[1]({group: f.group, title: "", note: "", link: "", due: ""});
   }
-  return h("form", {className: "app-stack", onSubmit: save},
+  return h("form", {className: "app-stack app-ffform", onSubmit: save},
     h(A.Select, {label: "Grup", value: f.group, options: D.GROUPS.map(function(g){ return {label: g[1], value: g[0]}; }), onChange: function(v){ set("group", v); }}),
-    h(T.TextField, {label: A.req("Madde"), value: f.title, placeholder: "Örn. Seyahat sağlık sigortası", onChange: function(v){ set("title", v); err[1](""); }, error: err[0] || undefined, autoFocus: !!c && !A.isPhone}),
-    h(T.TextField, {label: "Not", optional: true, multiline: true, rows: 2, value: f.note, onChange: function(v){ set("note", v); }}),
-    h(T.TextField, {label: "Bağlantı", optional: true, value: f.link, placeholder: "https://", onChange: function(v){ set("link", v); }}),
+    h(A.Field, {label: "Madde", required: true, value: f.title, placeholder: "Örn. Seyahat sağlık sigortası", onChange: function(v){ set("title", v); err[1](""); }, error: err[0] || undefined, autoFocus: !!c && !A.isPhone}),
+    h(A.Field, {label: "Not", multiline: true, rows: 2, value: f.note, onChange: function(v){ set("note", v); }}),
+    h(A.Field, {label: "Bağlantı", value: f.link, placeholder: "https://", inputMode: "url", onChange: function(v){ set("link", v); }}),
     h(A.DateField, {label: "Son gün", value: f.due, max: t.start, month: f.due || A.todayISO(), onChange: function(v){ set("due", v); }}),
     h("div", {className: "app-row app-stickyfoot" + (A.isPhone ? " app-foot--phone" : "")},
       c ? h(T.Button, {variant: A.isPhone ? "outline" : "ghost", onClick: p.onDone}, "Vazgeç") : null,

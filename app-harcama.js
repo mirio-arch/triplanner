@@ -111,21 +111,19 @@ function ExpenseForm(p){
   var catOpts = D.EXP_ORDER.map(function(c){ return {label: D.EXP_CATS[c], value: c, icon: D.EXP_ICON[c]}; });
   var dayOpts = [{label: "Yola çıkmadan", value: "pre"}].concat(t.days.map(function(d){ return {label: A.dayLabel(t, d.id, true), value: d.id}; }));
   var conv = f.currency !== "TL" && D.parseAmount(f.amount) ? (D.rateOf(t, f.currency) ? "≈ " + D.fmtMoney(Math.round(D.parseAmount(f.amount) * D.rateOf(t, f.currency)), "TL") + ", " + rateHint(t, f.currency) : "Kur girilmedi; TL karşılığı için sağdaki Kur'u doldur.") : undefined;
-  return h("form", {className: "app-stack", onSubmit: save},
+  return h("form", {className: "app-stack app-ffform", onSubmit: save},
     p.title !== false ? h("div", {className: "app-row"}, h("h2", {className: "heading", style:{margin:0, flex:1}}, e ? "Harcamayı düzenle" : "Yeni harcama"),
       p.onDone ? h(T.IconButton, {icon: "close", label: "Kapat", size: "sm", onClick: p.onDone}) : null) : null,
     item ? h("p", {className: "body-sm app-muted", style:{margin:0}}, "Bu tutar Ulaşım'daki “" + item.title + "” biletinden geliyor; değiştirirsen orada da değişir.") : null,
     h(A.PhotoField, {label: "Fotoğraf", optional: true, photos: f.photos.map(function(pid){ var ph = photoOf(t, pid); return ph ? {src: D.photoUrl(ph.asset), alt: "Harcama fotoğrafı"} : null; }).filter(Boolean),
       hint: "Galeri’ye de eklenir. Fişi de çekebilirsin.", busy: up[0], onFiles: onFiles, onRemove: function(i){ set("photos", f.photos.filter(function(_, j){ return j !== i; })); }}),
-    h(T.MoneyField, {label: A.req("Tutar"), value: f.amount, currency: f.currency, currencies: D.curList(t), hint: conv, autoFocus: !e && !A.isPhone,
+    h(A.MoneyField, {label: "Tutar", required: true, value: f.amount, currency: f.currency, currencies: D.curList(t), hint: conv, error: err[0] || undefined, autoFocus: !e && !A.isPhone,
       onChange: function(o){ var n = Object.assign({}, st[0]); n.amount = o.value; n.currency = o.currency; st[1](n); err[1](""); }}),
-    err[0] ? h("p", {className: "body-sm tp-field__error", role: "alert", style:{margin:0}}, err[0]) : null,
-    item ? null : h(T.TextField, {label: "Ne için", value: f.title, placeholder: "Örn. Akşam: hinkali", onChange: function(v){ set("title", v); }}),
+    item ? null : h(A.Field, {label: "Ne için", value: f.title, placeholder: "Örn. Akşam: hinkali", onChange: function(v){ set("title", v); }}),
     item ? null : h(A.Select, {label: "Kategori", value: f.cat, options: catOpts, onChange: function(v){ set("cat", v); }}),
-    item ? null : A.isPhone ? h(A.DayTimePick, {t: t, id: "ex", day: f.day, onDay: function(v){ var n = Object.assign({}, st[0]); n.day = v; n.ref = ""; st[1](n); }, time: f.time, onTime: function(v){ set("time", v); }})
-      : h("div", {className: "app-two"},
-      h(T.Select, {label: "Gün", value: f.day, options: dayOpts, onChange: function(v){ var n = Object.assign({}, st[0]); n.day = v; n.ref = ""; st[1](n); }}),
-      h(T.TextField, {label: "Saat", value: f.time, placeholder: "20:30", onChange: function(v){ set("time", v); }, maxLength: 5, inputMode: "numeric"})),
+    /* gün ve saat diğer formlardaki gibi: seçim kutusu ve saat seçici */
+    item ? null : h(A.Select, {label: "Gün", value: f.day, options: dayOpts, onChange: function(v){ var n = Object.assign({}, st[0]); n.day = v; n.ref = ""; st[1](n); }}),
+    item ? null : h(A.TimeInput, {label: "Saat", value: f.time, onChange: function(v){ set("time", v); }}),
     item || !plans.length ? null : h(A.Select, {label: "Bağlı plan", optional: true, value: f.ref || "", options: [{label: "Bağlı değil", value: ""}].concat(plans.map(function(id){ var it = t.items[id]; return {label: (it.time ? it.time + ", " : "") + it.title, value: id}; })),
       hint: "Plan kartında tutar görünür.", onChange: function(v){ var n = Object.assign({}, st[0]); n.ref = v; if(v && t.items[v]){ if(!n.title) n.title = t.items[v].title; n.cat = D.CAT_TO_EXP[t.items[v].cat] || n.cat; } st[1](n); }}),
     e && A.chatApi && A.chatApi() ? h(T.Button, {variant: "ghost", icon: "share", full: true, onClick: function(){ if(p.onDone) p.onDone(); A.openChat({k: "expense", id: e.id, l: D.str(e.title || D.EXP_CATS[e.cat], 80)}); }}, "Sohbette bahset") : null,
@@ -149,7 +147,7 @@ function RateBox(p){
       foreign.map(function(c){
         var man = t.rate[c], au = D.autoRate(c), r = man || au, n = used(c), edit = st[0] && st[0].c === c;
         if(edit) return h("form", {key: c, className: "app-rate is-edit", onSubmit: function(e){ saveRate(e, c); }},
-          h(T.TextField, {label: "1 " + c + " kaç TL?", value: st[0].v, placeholder: au ? D.fmtNum(au, true) : "16,00", autoFocus: true, inputMode: "decimal", onChange: function(v){ st[1]({c: c, v: v}); }}),
+          h(A.Field, {label: "1 " + c + " kaç TL?", value: st[0].v, placeholder: au ? D.fmtNum(au, true) : "16,00", autoFocus: true, inputMode: "decimal", onChange: function(v){ st[1]({c: c, v: v}); }}),
           au ? h("p", {className: "body-sm app-muted", style: {margin: 0}}, "Otomatik kur: 1 " + c + " = " + D.fmtNum(au, true) + " TL") : null,
           h("div", {className: "app-row", style: {flexWrap: "wrap"}},
             man && au ? h(T.Button, {variant: "ghost", size: "sm", icon: "refresh", onClick: function(){ delete t.rate[c]; st[1](null); A.commit(); }}, "Otomatik kura dön") : null,
@@ -177,7 +175,7 @@ function RateBox(p){
         h("span", {className: "body-strong"}, t.budget ? D.fmtMoney(t.budget, "TL") : "Bütçe girilmedi")),
       h(T.IconButton, {icon: "edit", label: "Bütçeyi değiştir", size: "sm", onClick: function(){ b[1](t.budget ? String(t.budget) : ""); }}))
     : h("form", {className: "app-stack", onSubmit: function(e){ e.preventDefault(); t.budget = Math.round(D.parseAmount(b[0])) || 0; b[1](null); A.commit(); }},
-        h(T.TextField, {label: "Gezi bütçesi (TL)", value: b[0], placeholder: "36.000", autoFocus: true, inputMode: "numeric", onChange: function(v){ b[1](v); }}),
+        h(A.Field, {label: "Gezi bütçesi (TL)", value: b[0], placeholder: "36.000", autoFocus: true, inputMode: "numeric", onChange: function(v){ b[1](v); }}),
         h("div", {className: "app-row"}, h(T.Button, {variant: "ghost", size: "sm", onClick: function(){ b[1](null); }}, "Vazgeç"), h(T.Button, {variant: "primary", size: "sm", type: "submit"}, "Kaydet"))));
 }
 
@@ -441,7 +439,7 @@ function GaleriAside(p){
     h("div", null, h("h2", {className: "heading", style:{margin:0}}, exp ? exp.title : A.dayLabel(t, sel.day, true)), h("p", {className: "body-sm app-muted", style:{margin:0}}, A.dayLabel(t, sel.day, true) + (exp && exp.time ? ", " + exp.time : ""))),
     plan ? link("calendar", "Plan", (plan.time ? plan.time + ", " : "") + plan.title, function(){ var w = A.whereIs(t, plan.id); if(A.dayById(t, w)){ A.view().day = w; A.saveViews(); } A.go("tarihler"); }) : null,
     exp ? link("wallet", "Harcama, " + D.EXP_CATS[exp.cat], D.fmtMoney(exp.amount, exp.currency) + (convText(t, exp) && exp.currency !== "TL" ? ", " + convText(t, exp) : ""), function(){ S.expEdit = exp.id; A.go("harcamalar"); }) : null,
-    h(T.TextField, {label: "Not", optional: true, multiline: true, rows: 2, value: sel.note, onChange: function(val){ sel.note = D.str(val, 300); A.commit(); }}),
+    h(A.Field, {label: "Not", multiline: true, rows: 2, value: sel.note, onChange: function(val){ sel.note = D.str(val, 300); A.commit(); }}),
     del[0] ? h(A.Confirm, {text: "Fotoğraf kalıcı olarak silinsin mi?", onYes: function(){
         var asset = sel.asset; t.photos.splice(t.photos.indexOf(sel), 1); if(t.cover === sel.id) t.cover = "";
         t.expenses.forEach(function(e){ e.photos = e.photos.filter(function(x){ return x !== sel.id; }); });

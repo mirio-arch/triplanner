@@ -479,17 +479,35 @@ A.ClockRows = function(p){
   }));
 };
 
-/* Kayan başlıklı alan (deneme): başlık alanın içinde durur, yazmaya başlayınca ya da dokununca çerçevenin üstüne çıkar */
+/* Kayan başlıklı alan (uygulama geneli): başlık alanın içinde durur, dokununca ya da dolunca çerçevenin üstüne çıkar.
+   Örnek yazı yalnız alan seçiliyken görünür; zorunluysa yıldız, isteğe bağlıya ayrıca yazı eklenmez. */
 var ffSeq = 0;
-A.FloatField = function(p){
-  var id = React.useRef("ff" + (++ffSeq)).current, filled = String(p.value || "").length > 0;
-  var a = {id: id, className: "app-ff__input body", value: p.value || "", placeholder: " ", autoFocus: p.autoFocus, inputMode: p.inputMode, autoComplete: p.autoComplete,
-    "aria-invalid": p.error ? "true" : undefined, "aria-describedby": p.error ? id + "-e" : undefined, onChange: function(e){ p.onChange(e.target.value); }};
-  return h("div", {className: "tp-field"},
+function ffLabel(p){ return h(F, null, p.label, p.required ? h(F, null, h("span", {className: "app-req", "aria-hidden": "true"}, " *"), h("span", {className: "tp-sr"}, " (zorunlu)")) : null); }
+function ffFoot(id, p){
+  return p.error ? h("p", {id: id + "-e", className: "body-sm tp-field__error app-ff__msg", role: "alert"}, p.error)
+    : p.hint ? h("p", {id: id + "-h", className: "app-hint app-ff__msg"}, p.hint) : null;
+}
+A.Field = function(p){
+  var id = React.useRef(p.id || ("ff" + (++ffSeq))).current, val = p.value == null ? "" : String(p.value), filled = val.length > 0;
+  var a = {id: id, name: p.name, className: "app-ff__input body", value: val, placeholder: p.placeholder || " ", autoFocus: p.autoFocus, inputMode: p.inputMode,
+    autoComplete: p.autoComplete, maxLength: p.maxLength, enterKeyHint: p.enterKeyHint, disabled: p.disabled, readOnly: p.readOnly,
+    "aria-required": p.required ? "true" : undefined, "aria-invalid": p.error ? "true" : undefined,
+    "aria-describedby": p.error ? id + "-e" : (p.hint ? id + "-h" : undefined),
+    onChange: function(e){ p.onChange(e.target.value); }, onKeyDown: p.onKeyDown, onFocus: p.onFocus, onBlur: p.onBlur};
+  return h("div", {className: "tp-field app-ffield" + (p.className ? " " + p.className : "")},
     h("div", {className: "app-ff" + (p.multiline ? " app-ff--multi" : "") + (filled ? " is-filled" : "") + (p.error ? " is-invalid" : "")},
       p.multiline ? h("textarea", Object.assign(a, {rows: p.rows || 3})) : h("input", Object.assign(a, {type: p.type || "text"})),
-      h("label", {htmlFor: id, className: "app-ff__label"}, p.label, p.required ? h("span", {className: "app-req", "aria-hidden": "true"}, " *") : null)),
-    p.error ? h("p", {id: id + "-e", className: "body-sm tp-field__error", role: "alert", style: {margin: "6px 0 0"}}, p.error) : null);
+      h("label", {htmlFor: id, className: "app-ff__label"}, ffLabel(p))),
+    ffFoot(id, p));
+};
+A.FloatField = A.Field;
+/* Tutar: aynı kayan başlık; para birimi sağda */
+A.MoneyField = function(p){
+  var id = React.useRef("fm" + (++ffSeq)).current, filled = String(p.value == null ? "" : p.value).length > 0;
+  return h("div", {className: "app-ffw app-ffmoney" + (filled ? " is-filled" : "") + (p.error ? " is-invalid" : "")},
+    h(T.MoneyField, Object.assign({}, p, {label: p.label, hint: undefined, optional: false})),
+    h("span", {className: "app-ff__label", "aria-hidden": "true"}, ffLabel(p)),
+    ffFoot(id, p));
 };
 /* Saat: telefonun kendi saat seçicisiyle (iPhone'da alttan tekerlek açılır); yanında hangi ülkenin saati */
 var tiSeq = 0;
@@ -590,7 +608,14 @@ function PhoneSelect(p){
         }))),
     p.error || p.hint ? h("p", {className: "body-sm " + (p.error ? "tp-field__error" : "tp-muted")}, p.error || p.hint) : null);
 }
-A.Select = function(p){ return A.isPhone ? h(PhoneSelect, p) : h(T.Select, p); };
+A.Select = function(p){
+  if(p.float === false) return A.isPhone ? h(PhoneSelect, p) : h(T.Select, p);
+  if(A.isPhone) return h(PhoneSelect, Object.assign({}, p, {float: true}));
+  return h("div", {className: "app-ffw app-fsel is-filled"},
+    h(T.Select, Object.assign({}, p, {label: typeof p.label === "string" ? p.label : "Seç", hint: undefined, error: undefined})),
+    p.label ? h("span", {className: "app-ff__label", "aria-hidden": "true"}, p.label) : null,
+    p.error || p.hint ? h("p", {className: p.error ? "body-sm tp-field__error app-ff__msg" : "app-hint app-ff__msg"}, p.error || p.hint) : null);
+};
 
 /* Ülke seçici: seçilenler bayraklı etiket; "Ülke ekle" ile aranabilir liste pencerenin içinde açılır */
 var trColl = typeof Intl !== "undefined" && Intl.Collator ? new Intl.Collator("tr") : null;
@@ -665,7 +690,7 @@ A.CityInput = function(p){
   var show = open[0] && list.length && !exact;
   function pick(x){ p.onChange(x.name); open[1](false); }
   return h("div", {className: "app-cityin", onFocus: function(){ open[1](true); }, onBlur: function(){ setTimeout(function(){ open[1](false); }, 150); }},
-    h(T.TextField, {label: p.label, value: p.value, placeholder: p.placeholder, autoFocus: p.autoFocus, error: p.error, autoComplete: "off",
+    h(A.Field, {label: p.label, required: p.required, value: p.value, placeholder: p.placeholder, autoFocus: p.autoFocus, error: p.error, autoComplete: "off",
       onChange: function(v){ open[1](true); p.onChange(v); }}),
     plane && !show && D.airportOf(p.value) ? h("p", {className: "body-sm app-muted app-cityin__code"}, h(T.Icon, {name: "plane", size: 14}), "Havalimanı: " + D.airportOf(p.value)) : null,
     show ? h("ul", {className: "app-cityin__list", role: "listbox", "aria-label": "Öneriler"}, list.map(function(x){
@@ -719,8 +744,16 @@ A.PlacePicker = function(p){
       countries.map(function(c){ return row("k" + c[0], c[0], c[1], "Ülke", has(c[0], ""), function(){ toggle(c[0], ""); }); }),
       cities.map(function(x){ return row("c" + x[0], x[1], x[0], D.COUNTRY[x[1]] ? D.COUNTRY[x[1]][1] : "", has(x[1], x[0]), function(){ toggle(x[1], x[0]); }); }),
       qq && !cities.length && !countries.length ? h("li", {className: "body-sm app-muted app-pp__none"}, "Bulunamadı. Ülkesini yazıp seçebilirsin.") : null));
-  var hint = h("p", {className: "body-sm tp-muted", style: {margin: 0}}, "Saat seçiminde ülke saati ve yerel para buna göre gelir.");
-  var label = h("span", {className: "label tp-field__label", id: "pp-l"}, p.label || "Nereye?");
+  var hint = h("p", {className: "app-hint app-ff__msg"}, "Saat seçiminde ülke saati ve yerel para buna göre gelir.");
+  /* kayan başlıklı kutu: boşken "Nereye?" içeride; seçim varsa başlık çerçevede, içeride "Başka yer ekle" */
+  function box(onClick, expanded){
+    return h("div", {className: "app-ff app-ff--btn" + (sel.length ? " is-filled" : "") + (open[0] ? " is-open" : "")},
+      h("button", {type: "button", className: "app-ff__input app-ff__btn body", "aria-haspopup": A.isPhone ? "dialog" : undefined, "aria-expanded": expanded, "aria-controls": A.isPhone ? undefined : "pp-panel", "aria-labelledby": "pp-l", onClick: onClick},
+        sel.length ? h("span", {className: "app-muted"}, open[0] && !A.isPhone ? "Bitti" : "Başka yer ekle") : null),
+      h("span", {id: "pp-l", className: "app-ff__label"}, p.label || "Nereye?"),
+      h(T.Icon, {name: open[0] && !A.isPhone ? "chevron-up" : "search", size: 18, className: "app-ff__end"}));
+  }
+  var label = null;
   if(A.isPhone){
     var sheet = open[0] && window.ReactDOM ? ReactDOM.createPortal(
       h(T.Sheet, {placement: "bottom", direction: "none", title: "Nereye gidiyorsun?", onClose: close, primaryLabel: sel.length ? "Tamam (" + sel.length + ")" : "Tamam", onPrimary: close},
@@ -731,18 +764,15 @@ A.PlacePicker = function(p){
       document.querySelector(".app-root") || document.body) : null;
     /* formda en fazla 4 etiket; fazlası "+N" olur, dokununca seçim penceresi açılır */
     var MAXC = 4, more = sel.length - MAXC;
-    return h("div", {className: "tp-field app-cpick"}, label,
+    return h("div", {className: "tp-field app-cpick"},
+      box(function(){ open[1](true); }, undefined),
       sel.length ? h("div", {className: "app-cpick__chips"}, more > 0 ? chips.slice(0, MAXC) : chips,
         more > 0 ? h("button", {type: "button", className: "app-cchip app-cchip--more", "aria-label": more + " yer daha, hepsini gör", onClick: function(){ open[1](true); }}, "+" + more) : null) : null,
-      h("button", {type: "button", className: "tp-input tp-trigger body app-pp__trigger", "aria-haspopup": "dialog", "aria-labelledby": "pp-l", onClick: function(){ open[1](true); }},
-        h(T.Icon, {name: "search", size: 18, className: "tp-muted"}),
-        h("span", {className: "tp-trigger__value tp-trigger__placeholder"}, sel.length ? "Başka yer ekle" : "Şehir ya da ülke seç")),
       hint, sheet);
   }
-  return h("div", {className: "tp-field app-cpick"}, label,
-    h("div", {className: "app-cpick__chips"}, chips,
-      h("button", {type: "button", className: "app-cchip app-cchip--add", "aria-expanded": open[0] ? "true" : "false", "aria-controls": "pp-panel", onClick: function(){ if(open[0]) close(); else open[1](true); }},
-        h(T.Icon, {name: open[0] ? "check" : "plus", size: 14}), h("span", null, open[0] ? "Bitti" : (sel.length ? "Yer ekle" : "Şehir ya da ülke seç")))),
+  return h("div", {className: "tp-field app-cpick"},
+    box(function(){ if(open[0]) close(); else open[1](true); }, open[0] ? "true" : "false"),
+    sel.length ? h("div", {className: "app-cpick__chips"}, chips) : null,
     h(A.Expand, {open: open[0]}, h("div", {id: "pp-panel", className: "app-cpick__panel"}, search, list)),
     hint);
 };
@@ -943,13 +973,15 @@ A.DateField = function(p){
         a ? h(T.Button, {variant: "ghost", size: "sm", onClick: clear}, "Temizle") : null,
         h(T.Button, {variant: "primary", size: "sm", onClick: done}, "Tamam")) : null);
   }
-  var trigger = h("button", {type: "button", className: "tp-input tp-trigger body", "aria-expanded": open[0] ? "true" : "false", "aria-controls": id, "aria-haspopup": A.isPhone ? "dialog" : undefined, "aria-labelledby": (p.label ? id + "-l " : "") + id + "-v",
-      onClick: function(){ if(open[0]) pend[1](null); open[1](!open[0]); }},
-    h(T.Icon, {name: "calendar", size: 18}),
-    h("span", {id: id + "-v", className: "tp-trigger__value" + (shown ? "" : " tp-trigger__placeholder")}, shown || p.placeholder || (range ? "Tarihleri seç" : "Tarih seç")),
-    h(T.Icon, {name: A.isPhone ? "chevron-right" : "chevron-down", size: 18, className: "tp-muted app-select__chev"}));
-  var foot = p.error || p.hint ? h("p", {className: "body-sm " + (p.error ? "tp-field__error" : "tp-muted")}, p.error || p.hint) : null;
-  var lab = p.label ? h("span", {id: id + "-l", className: "label tp-field__label"}, p.label) : null;
+  /* kayan başlıklı kutu: boşken başlık içeride, seçilince çerçevenin üstünde; takvim simgesi sağda */
+  var trigger = h("div", {className: "app-ff app-ff--btn" + (shown ? " is-filled" : "") + (open[0] ? " is-open" : "") + (p.error ? " is-invalid" : "")},
+    h("button", {type: "button", className: "app-ff__input app-ff__btn body", "aria-expanded": open[0] ? "true" : "false", "aria-controls": id, "aria-haspopup": A.isPhone ? "dialog" : undefined, "aria-labelledby": (p.label ? id + "-l " : "") + id + "-v",
+        onClick: function(){ if(open[0]) pend[1](null); open[1](!open[0]); }},
+      h("span", {id: id + "-v", className: "app-ellipsis"}, shown || (p.label ? "" : (range ? "Tarihleri seç" : "Tarih seç")))),
+    p.label ? h("span", {id: id + "-l", className: "app-ff__label"}, p.label) : null,
+    h(T.Icon, {name: "calendar", size: 18, className: "app-ff__end"}));
+  var foot = p.error || p.hint ? h("p", {className: p.error ? "body-sm tp-field__error app-ff__msg" : "app-hint app-ff__msg"}, p.error || p.hint) : null;
+  var lab = null;
   /* telefonda takvim kendi alt penceresinde açılır; formun içinde yer kaplamaz */
   if(A.isPhone){
     var title = p.sheetTitle || (typeof p.label === "string" ? p.label : (range ? "Tarihler" : "Tarih seç"));

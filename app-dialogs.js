@@ -158,20 +158,16 @@ function TransitSheet(p){
   /* kare kartlar, üçlü sıra; sınır geçişi ayrı seçenek değil (yürüyerek ya da araçla seçilir), eski kayıtlarda görünür */
   if(step[0] === 0) body = h("div", {className: "app-modetiles"}, h(T.RadioGroup, {label: "Nasıl gidiyorsun?", variant: "tiles", columns: 3, value: v.mode, onChange: function(x){ set({mode: x}); },
     items: MODE_ITEMS.filter(function(m){ return m[0] !== "border" || (it && A.modeOf(it) === "border"); }).map(function(m){ return {label: m[1], value: m[0], icon: m[2]}; })}));
-  else if(step[0] === 1) body = h("div", {className: "app-stack"},
-    v.mode === "border" ? h(T.TextField, {label: A.req("Sınır kapısı"), value: v.origin, placeholder: "Sarp", onChange: function(x){ set("origin", x); err[1](""); }, autoFocus: !A.isPhone})
-      : h(A.CityInput, {label: A.req("Nereden"), value: v.origin, placeholder: v.mode === "plane" ? "İstanbul" : "Batum", mode: v.mode, trip: t, autoFocus: !A.isPhone, onChange: function(x){ set("origin", x); err[1](""); }}),
-    v.mode === "border" ? null : h(A.CityInput, {label: A.req("Nereye"), value: v.dest, placeholder: v.mode === "plane" ? "Kayseri" : "Kutaisi", mode: v.mode, trip: t, onChange: function(x){ set("dest", x); err[1](""); }}),
+  else if(step[0] === 1) body = h("div", {className: "app-stack app-ffform"},
+    v.mode === "border" ? h(A.Field, {label: "Sınır kapısı", required: true, value: v.origin, placeholder: "Sarp", onChange: function(x){ set("origin", x); err[1](""); }, autoFocus: !A.isPhone})
+      : h(A.CityInput, {label: "Nereden", required: true, value: v.origin, placeholder: v.mode === "plane" ? "İstanbul" : "Batum", mode: v.mode, trip: t, autoFocus: !A.isPhone, onChange: function(x){ set("origin", x); err[1](""); }}),
+    v.mode === "border" ? null : h(A.CityInput, {label: "Nereye", required: true, value: v.dest, placeholder: v.mode === "plane" ? "Kayseri" : "Kutaisi", mode: v.mode, trip: t, onChange: function(x){ set("dest", x); err[1](""); }}),
     err[0] ? h("p", {className: "body-sm tp-field__error", role: "alert", style:{margin:0}}, err[0]) : null,
-    A.isPhone ? h("div", {className: "tp-field"}, h("span", {className: "label tp-field__label"}, "Gün"), h(A.DayWheel, {t: t, id: "trdw", noPre: true, label: "Gün", value: v.day, onChange: function(x){ set("day", x); }}))
-      : h(T.Select, {label: "Gün", value: v.day, options: dayOpts, onChange: function(x){ set("day", x); }}),
-    A.isPhone ? h("div", {className: "tp-field"}, h("span", {className: "label tp-field__label"}, "Saatler"),
-        h(A.ClockRows, {zones: A.tripZones(t), rows: [
-          {id: "trk", label: v.mode === "plane" ? "Biniş" : "Kalkış", value: v.time, onChange: function(x){ set("time", x); }},
-          {id: "trv", label: v.mode === "plane" ? "İniş" : "Varış", optional: true, value: v.end, onChange: function(x){ set("end", x); }}]}))
-      : h("div", {className: "app-two"},
-      h(T.TextField, {label: v.mode === "plane" ? "Biniş saati" : "Kalkış saati", value: v.time, placeholder: "08:40", onChange: function(x){ set("time", x); }, hint: "Ülke saati farklıysa sonuna TR ya da GE yaz."}),
-      h(T.TextField, {label: v.mode === "plane" ? "İniş saati" : "Varış saati", optional: true, value: v.end, placeholder: "11:00", onChange: function(x){ set("end", x); }})),
+    h(A.Select, {label: "Gün", value: v.day, options: dayOpts, onChange: function(x){ set("day", x); }}),
+    /* iki saat yan yana; telefonda dokununca seçici ikisinin altında açılır */
+    h("div", {className: "app-timepair" + (A.isPhone ? "" : " app-timepair--stack")},
+      h(A.TimeInput, {label: v.mode === "plane" ? "Biniş saati" : "Kalkış saati", value: v.time, zones: A.tripZones(t), onChange: function(x){ set("time", x); }}),
+      h(A.TimeInput, {label: v.mode === "plane" ? "İniş saati" : "Varış saati", value: v.end, zones: A.tripZones(t), onChange: function(x){ set("end", x); }})),
     /* saatle ilgili seçenekler saatlerin hemen altında (planlardaki gibi) */
     /* yolculuklar kendiliğinden hatırlatılır: uçuş 3 saat, diğerleri 1 saat önce */
     v.time && !flex ? h("p", {className: "app-hint"}, h(T.Icon, {name: "bell", size: 14}), v.mode === "plane" ? "Uçuştan 3 saat önce hatırlatılır." : "Yola çıkmadan 1 saat önce hatırlatılır.") : null,
@@ -188,18 +184,18 @@ function TransitSheet(p){
           h(T.Icon, {name: "chevron-down", size: 20, className: "app-tkfold__chev"})),
         h(A.Expand, {open: tkOpen[0]}, h("div", {id: "tk-fields", className: "app-stack app-tkfold__body"},
           h("div", {className: "app-two"},
-            h(T.TextField, {label: "Firma", value: v.carrier, placeholder: v.mode === "plane" ? "Pegasus" : (v.mode === "train" ? "GR" : "Metro"), onChange: function(x){ set("carrier", x); }}),
-            h(T.TextField, {label: v.mode === "plane" ? "Uçuş no" : "Sefer no", value: v.code, placeholder: v.mode === "plane" ? "PC 2846" : "1234", onChange: function(x){ set("code", x); }})),
-          h(T.TextField, {label: v.mode === "plane" ? "Koltuk ya da kapı" : "Koltuk ya da peron", value: v.seat, placeholder: v.mode === "plane" ? "14C" : "Peron 7", onChange: function(x){ set("seat", x); }}),
+            h(A.Field, {label: "Firma", value: v.carrier, placeholder: v.mode === "plane" ? "Pegasus" : (v.mode === "train" ? "GR" : "Metro"), onChange: function(x){ set("carrier", x); }}),
+            h(A.Field, {label: v.mode === "plane" ? "Uçuş no" : "Sefer no", value: v.code, placeholder: v.mode === "plane" ? "PC 2846" : "1234", onChange: function(x){ set("code", x); }})),
+          h(A.Field, {label: v.mode === "plane" ? "Koltuk ya da kapı" : "Koltuk ya da peron", value: v.seat, placeholder: v.mode === "plane" ? "14C" : "Peron 7", onChange: function(x){ set("seat", x); }}),
           h(TicketFile, {value: v.ticket, onChange: function(x){ set("ticket", x); }})))),
       /* 2) harcama: başlıksız, bilet kartının hemen altında; fiyat işaretin altında */
       h("div", {className: "app-tgroup app-tgroup--tight"},
         h(T.Checkbox, {label: "Harcamalara ekle", checked: v.addExp, strong: true, onChange: function(x){ set("addExp", x); if(!x) amtErr[1](""); }}),
-        h(A.Expand, {open: v.addExp}, h("div", {ref: amtRef, className: "app-expwith__field app-nolabel" + (amtErr[0] ? " is-invalid" : "")},
-          h(T.MoneyField, {label: "Bilet fiyatı", placeholder: "Bilet fiyatı", value: v.amount, currency: v.currency, currencies: D.curList(t), autoFocus: p.step === 2 && !A.isPhone,
-            onChange: function(o){ set({amount: o.value, currency: o.currency}); if(amtErr[0] && D.parseAmount(o.value) > 0) amtErr[1](""); }}),
-          amtErr[0] ? h("p", {className: "body-sm tp-field__error app-hint", role: "alert"}, h(T.Icon, {name: "warning", size: 14}), amtErr[0])
-            : h("p", {className: "app-hint"}, h(T.Icon, {name: "info", size: 14}), "Gidiş-dönüş tek biletse toplamı yaz.")))),
+        h(A.Expand, {open: v.addExp}, h("div", {ref: amtRef, className: "app-expwith__field"},
+          h(A.MoneyField, {label: "Bilet fiyatı", required: true, value: v.amount, currency: v.currency, currencies: D.curList(t), autoFocus: p.step === 2 && !A.isPhone,
+            error: amtErr[0] ? h(F, null, h(T.Icon, {name: "warning", size: 14}), amtErr[0]) : undefined,
+            hint: h(F, null, h(T.Icon, {name: "info", size: 14}), "Gidiş-dönüş tek biletse toplamı yaz."),
+            onChange: function(o){ set({amount: o.value, currency: o.currency}); if(amtErr[0] && D.parseAmount(o.value) > 0) amtErr[1](""); }})))),
       /* 3) ek bilgiler: katlanır */
       h("div", {className: "app-tkfold app-tkfold--plain" + (moreOpen[0] ? " is-open" : "")},
         h("button", {type: "button", className: "app-tkfold__head", "aria-expanded": moreOpen[0] ? "true" : "false", "aria-controls": "tk-more", onClick: function(){ moreOpen[1](!moreOpen[0]); }},
@@ -208,8 +204,8 @@ function TransitSheet(p){
             h("span", {className: "body-sm app-ellipsis app-tkfold__sum"}, [v.note && "not", v.link && "bağlantı"].filter(Boolean).join(" ve ").replace(/^./, function(x){ return x.toLocaleUpperCase("tr"); }) + ((v.note || v.link) ? " eklendi" : "Not ve bağlantı"))),
           h(T.Icon, {name: "chevron-down", size: 20, className: "app-tkfold__chev"})),
         h(A.Expand, {open: moreOpen[0]}, h("div", {id: "tk-more", className: "app-stack app-tkfold__body"},
-          h(T.TextField, {label: "Not", optional: true, multiline: true, rows: 2, value: v.note, placeholder: "Rezervasyon kodu, şoför numarası…", onChange: function(x){ set("note", x); }}),
-          h(T.TextField, {label: "Bağlantı", optional: true, value: v.link, placeholder: "https://", onChange: function(x){ set("link", x); }})))));
+          h(A.Field, {label: "Not", multiline: true, rows: 2, value: v.note, placeholder: "Rezervasyon kodu, şoför numarası…", onChange: function(x){ set("note", x); }}),
+          h(A.Field, {label: "Bağlantı", value: v.link, placeholder: "https://", inputMode: "url", onChange: function(x){ set("link", x); }})))));
   }
   else {
     var amount = v.addExp ? D.parseAmount(v.amount) : 0;
@@ -249,9 +245,9 @@ function KeyInfoDialog(){
   return h(Modal, {title: "Önemli bilgiler", description: "Ulaşım'da en üstte durur. Uyarılı olanlar gezi günlerinde öne çıkar.", width: "620px", onClose: ask},
     h("form", {className: "app-stack", onSubmit: function(e){ e.preventDefault(); t.keyinfo = rows.filter(function(r){ return r.label.trim() || r.value.trim(); }).slice(0, 12).map(function(r){ return {id: r.id, label: D.str(r.label, 40), value: D.str(r.value, 80), sub: D.str(r.sub, 120), warn: !!r.warn}; }); A.commit(); close(); }},
       rows.map(function(r, i){
-        return h("div", {key: r.id, className: "app-card app-stack"},
-          h("div", {className: "app-two"}, h(T.TextField, {label: "Başlık", value: r.label, placeholder: "Gidiş", onChange: function(x){ upd(i, "label", x); }}), h(T.TextField, {label: "Bilgi", value: r.value, placeholder: "30 Ara 19:35 İstanbul", onChange: function(x){ upd(i, "value", x); }})),
-          h(T.TextField, {label: "Alt satır", optional: true, value: r.sub, onChange: function(x){ upd(i, "sub", x); }}),
+        return h("div", {key: r.id, className: "app-card app-stack app-ffform"},
+          h("div", {className: "app-two"}, h(A.Field, {label: "Başlık", value: r.label, placeholder: "Gidiş", onChange: function(x){ upd(i, "label", x); }}), h(A.Field, {label: "Bilgi", value: r.value, placeholder: "30 Ara 19:35 İstanbul", onChange: function(x){ upd(i, "value", x); }})),
+          h(A.Field, {label: "Alt satır", value: r.sub, onChange: function(x){ upd(i, "sub", x); }}),
           h("div", {className: "app-row"}, h(T.Checkbox, {label: "Uyarı", checked: r.warn, onChange: function(x){ upd(i, "warn", x); }}), h("span", {style:{flex:1}}),
             h(T.Button, {size: "sm", variant: "ghost", icon: "trash", onClick: function(){ st[1](rows.filter(function(_, j){ return j !== i; })); }}, "Kaldır")));
       }),
@@ -324,8 +320,8 @@ function TripDialog(p){
     return h(Modal, {title: t ? "Gezi ayarları" : "Yeni gezi", description: t ? t.name : "Tarihleri girince her gün için bir sayfa açılır.", width: "560px", onClose: ask}, form);
   };
   return wrap(
-    h("form", {className: "app-stack", onSubmit: save},
-      h(T.TextField, {label: A.req("Gezi adı"), value: v.name, placeholder: "Örn. Kapadokya bahar", maxLength: 60, autoFocus: !t && !A.isPhone, onChange: function(x){ set("name", x); err[1](""); }}),
+    h("form", {className: "app-stack app-ffform", onSubmit: save},
+      h(A.Field, {label: "Gezi adı", required: true, value: v.name, placeholder: "Örn. Kapadokya bahar", maxLength: 60, autoFocus: !t && !A.isPhone, onChange: function(x){ set("name", x); err[1](""); }}),
       h(A.DateField, {label: A.req("Tarihler"), range: true, start: v.start, end: v.end, onChange: function(a, b){ set({start: a, end: b}); err[1](""); }}),
       h(A.PlacePicker, {value: v.dest, onChange: function(dest){
         var list = []; dest.forEach(function(x){ if(list.indexOf(x.c) < 0) list.push(x.c); });
@@ -356,14 +352,16 @@ function IdeaAdd(p){
   var v = f[0], set = f[1];
   if(!it) return null;
   function save(e){ if(e) e.preventDefault(); it.time = D.str(v.time.trim(), 40); close(); A.addToDay(t, p.id, v.day); }
+  var dayOpts = t.days.map(function(d){ return {label: A.dayLabel(t, d.id, true) + ", " + A.dayTitle(t, d), value: d.id}; });
+  /* gün ve saat diğer formlardaki gibi: seçim kutusu ve saat seçici */
+  var fields = h(F, null,
+    h(A.Select, {label: "Gün", value: v.day, options: dayOpts, onChange: function(x){ set("day", x); }}),
+    h(A.TimeInput, {label: "Saat", value: v.time, zones: A.tripZones(t), onChange: function(x){ set("time", x); }}),
+    h("p", {className: "app-hint"}, h(T.Icon, {name: "info", size: 14}), "Saatsiz bırakırsan günün sonuna eklenir."));
   if(A.isPhone) return h(T.Sheet, {title: "“" + (it.title || "Öneri") + "”", eyebrow: "Plana ekle", placement: "bottom", onClose: ask, direction: "none",
       primaryLabel: "Plana ekle", primaryIcon: "plus", onPrimary: save, secondaryLabel: "Vazgeç", onSecondary: ask},
-    h(A.DayTimePick, {t: t, id: "ia", noPre: true, day: v.day, onDay: function(x){ set("day", x); }, time: v.time, onTime: function(x){ set("time", x); }}),
-    h("p", {className: "body-sm app-muted", style: {margin: 0}}, "Saatsiz seçersen günün sonuna eklenir."));
-  var dayOpts = t.days.map(function(d){ return {label: A.dayLabel(t, d.id, true) + ", " + A.dayTitle(t, d), value: d.id}; });
-  var body = h("form", {className: "app-stack", onSubmit: save},
-    h(T.Select, {label: "Gün", value: v.day, options: dayOpts, onChange: function(x){ set("day", x); }}),
-    h(T.TextField, {label: "Saat", optional: true, value: v.time, placeholder: "14:00", inputMode: "numeric", autoFocus: true, hint: "Boş bırakırsan saatsiz plan olarak günün sonuna eklenir.", onChange: function(x){ set("time", x); }}),
+    h("div", {className: "app-stack app-ffform"}, fields));
+  var body = h("form", {className: "app-stack app-ffform", onSubmit: save}, fields,
     h("div", {className: "app-row", style: {justifyContent: "flex-end"}}, h(T.Button, {variant: "ghost", onClick: ask}, "Vazgeç"), h(T.Button, {variant: "primary", icon: "plus", type: "submit"}, "Plana ekle")));
   return h(T.Dialog, {title: "Plana ekle", description: it.title, width: "440px", onClose: ask}, body);
 }

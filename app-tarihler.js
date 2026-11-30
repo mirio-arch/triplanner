@@ -149,9 +149,9 @@ function DayHead(p){
   var ed = React.useState({title: day.title, night: day.night});
   React.useEffect(function(){ ed[1]({title: day.title, night: day.night}); }, [day.id, S.dayEdit]);
   if(S.dayEdit){
-    return h("form", {className: "app-card app-dayhead app-dayhead--edit", onSubmit: function(e){ e.preventDefault(); day.title = D.str(ed[0].title, 120); day.night = D.str(ed[0].night, 120); S.dayEdit = false; A.commit(); }},
-      h(T.TextField, {label: "Günün başlığı", value: ed[0].title, placeholder: (i + 1) + ". gün", onChange: function(v){ ed[1]({title: v, night: ed[0].night}); }, autoFocus: true}),
-      h(T.TextField, {label: "Gece / konaklama", value: ed[0].night, placeholder: "Örn. Gece: Otel adı", onChange: function(v){ ed[1]({title: ed[0].title, night: v}); }}),
+    return h("form", {className: "app-card app-dayhead app-dayhead--edit app-ffform", onSubmit: function(e){ e.preventDefault(); day.title = D.str(ed[0].title, 120); day.night = D.str(ed[0].night, 120); S.dayEdit = false; A.commit(); }},
+      h(A.Field, {label: "Günün başlığı", value: ed[0].title, placeholder: (i + 1) + ". gün", onChange: function(v){ ed[1]({title: v, night: ed[0].night}); }, autoFocus: true}),
+      h(A.Field, {label: "Gece / konaklama", value: ed[0].night, placeholder: "Örn. Gece: Otel adı", onChange: function(v){ ed[1]({title: ed[0].title, night: v}); }}),
       h("div", {className: "app-row"}, h(T.Button, {variant: "ghost", onClick: function(){ S.dayEdit = false; A.render(); }}, "Vazgeç"), h(T.Button, {variant: "primary", type: "submit"}, "Kaydet")));
   }
   var night = (day.night || "").replace(/^Gece:\s*/, "");

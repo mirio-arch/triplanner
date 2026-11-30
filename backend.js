@@ -523,7 +523,7 @@ B.Members = function(p){
       row("owner", mine ? "Sen" : (owner.email || "Sahibi"), "Sahibi", null),
       people.map(function(v){ return row(v, v === myEmail() ? "Sen (" + v + ")" : v, null, mine ? function(){ remove(v); } : null); })) : null,
     onServer && mine ? (mail[0] ? h("div", {className: "tpb-members__add", onKeyDown: function(e){ if(e.key === "Enter"){ add(e); } }},
-        h("div", {style: {flex: 1, minWidth: 0}}, h(t.TextField, {label: "E-posta", value: email[0], placeholder: "arkadas@gmail.com", inputMode: "email", autoFocus: true, onChange: function(v){ email[1](v); err[1](""); }, error: err[0] || undefined})),
+        h("div", {style: {flex: 1, minWidth: 0}}, h((window.TPA && TPA.Field) || t.TextField, {label: "E-posta", value: email[0], placeholder: "arkadas@gmail.com", inputMode: "email", autoFocus: true, onChange: function(v){ email[1](v); err[1](""); }, error: err[0] || undefined})),
         h(t.Button, {variant: "secondary", icon: "plus", onClick: add, disabled: busy[0]}, "Ekle"))
       : h(t.Button, {variant: "ghost", size: "sm", icon: "plus", onClick: function(){ mail[1](true); }}, "E-postayla ekle")) : null);
 };
