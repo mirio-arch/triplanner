@@ -1163,3 +1163,7 @@ a{color:var(--foreground-secondary)}
 .app-modetiles .tp-radio__tile .tp-icon{width:30px;height:30px}
 .app-modetiles .tp-radio__tile .body-sm-strong{line-height:17px}
 .app-desk .app-modetiles .tp-radio__tile{aspect-ratio:auto;min-height:104px}
+/* onay kutusu: daha köşeli (yuvarlak düğmeye benzemesin), yazıya daha yakın ve ilk satırla hizalı */
+.tp-check__box{width:20px;height:20px;border-radius:6px}
+.tp-check{gap:10px}
+.tp-check>.tp-check__box{margin-top:3px}
