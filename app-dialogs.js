@@ -390,7 +390,21 @@ function PushAsk(){
       err[1](e && /key/.test(e.message || "") ? "Bildirim sunucusu henüz kurulmamış." : "Bildirimler açılamadı. Profil > Bildirimler'den tekrar deneyebilirsin.");
     });
   }
-  function go(i){ var el = track.current; if(!el) return; el.scrollTo({left: i * el.clientWidth, behavior: "smooth"}); }
+  /* sayfa geçişi yavaş ve yumuşak (tarayıcının hızlı kaydırması yerine) */
+  function go(i){
+    var el = track.current; if(!el) return;
+    var from = el.scrollLeft, to = i * el.clientWidth, t0 = null, dur = 850;
+    if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches){ el.scrollLeft = to; return; }
+    el.style.scrollSnapType = "none";
+    function ease(x){ return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+    function step(ts){
+      if(t0 === null) t0 = ts;
+      var k = Math.min(1, (ts - t0) / dur);
+      el.scrollLeft = from + (to - from) * ease(k);
+      if(k < 1) requestAnimationFrame(step); else el.style.scrollSnapType = "";
+    }
+    requestAnimationFrame(step);
+  }
   /* kendiliğinden ilerler; dokunulunca durur */
   React.useEffect(function(){
     if(box.current) box.current.focus();
