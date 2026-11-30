@@ -6,7 +6,7 @@
 -- Ne zaman bildirim gider:
 --   1) sohbete yeni mesaj gelince (yazan hariç herkese)
 --   2) biri harcama, plan ya da yolculuk ekleyince (ekleyen hariç)
---   3) uçuştan 3 saat, diğer yolculuklardan ve "kesin saat" planlardan 1 saat önce
+--   3) uçuştan 3 saat, diğer yolculuklardan (saati esnek olanlar hariç) ve "1 saat önce hatırlat" işaretli planlardan 1 saat önce
 
 create extension if not exists pg_net;
 create extension if not exists pg_cron;
@@ -236,25 +236,39 @@ begin
         and coalesce(t.data ->> 'start', '') <= to_char(now() + interval '1 day', 'YYYY-MM-DD')
         and coalesce(day ->> 'date', '') ~ '^\d{4}-\d{2}-\d{2}$'
         and day ->> 'date' between to_char(now() - interval '1 day', 'YYYY-MM-DD') and to_char(now() + interval '1 day', 'YYYY-MM-DD')
-    ), p as (
+    ), p0 as (
       select d.*, regexp_match(coalesce(it ->> 'time', ''), '(\d{1,2})[:.](\d{2})') as hm,
         (regexp_match(coalesce(it ->> 'time', ''), '(?:^|[^A-Za-z])(KKTC|[A-Z]{2})\s*$'))[1] as zc,
-        case when it ->> 'mode' = 'plane' then interval '3 hours'
-             when coalesce(it ->> 'mode', '') <> '' then interval '1 hour'
-             when coalesce(it ->> 'critical', 'false') = 'true' then interval '1 hour' end as lead
+        /* yolculuğun türü: kayıtta yoksa uygulamadaki gibi başlıktan tahmin edilir */
+        coalesce(nullif(it ->> 'mode', ''), case when it ->> 'cat' = 'ulasim' then
+          case when (coalesce(it ->> 'title', '') || ' ' || coalesce(it ->> 'note', '')) ~* '(uçuş|uçak|flight|stanbul →|→ .?stanbul)' then 'plane'
+               when (coalesce(it ->> 'title', '') || ' ' || coalesce(it ->> 'note', '')) ~* 'sınır' then 'border'
+               when (coalesce(it ->> 'title', '') || ' ' || coalesce(it ->> 'note', '')) ~* '(bolt|taksi)' then 'taxi'
+               when (coalesce(it ->> 'title', '') || ' ' || coalesce(it ->> 'note', '')) ~* '(otobüs|city bus|marshrutka|minibüs)' then 'bus'
+               when (coalesce(it ->> 'title', '') || ' ' || coalesce(it ->> 'note', '')) ~* 'tren' then 'train'
+               when (coalesce(it ->> 'title', '') || ' ' || coalesce(it ->> 'note', '')) ~* 'yürü' then 'walk'
+               else 'car' end end) as m
       from d where it is not null
+    ), pl as (
+      select p0.*,
+        /* saati esnek yolculuğa (yürüyüş, taksi, araç) hatırlatma gitmez; esnek işareti kaldırılırsa 1 saat önce gider */
+        case when p0.m in ('taxi', 'walk', 'car', 'border') and coalesce(p0.it ->> 'flex', 'true') = 'true' then null
+             when p0.m = 'plane' then interval '3 hours'
+             when p0.m is not null then interval '1 hour'
+             when coalesce(p0.it ->> 'critical', 'false') = 'true' then interval '1 hour' end as lead
+      from p0
     ), q as (
       select p.*, ((p.dt || ' ' || lpad(p.hm[1], 2, '0') || ':' || p.hm[2])::timestamp at time zone coalesce(z.tz, 'Europe/Istanbul')) as at
-      from p left join public.push_tz z on z.code = p.zc
+      from pl p left join public.push_tz z on z.code = p.zc
       where p.lead is not null and p.hm is not null and p.hm[1]::int < 24 and p.hm[2]::int < 60
     )
     select * from q where now() >= q.at - q.lead and now() < q.at - q.lead + interval '30 minutes'
   loop
     insert into public.push_queue (trip_id, actor, title, body, url, tag, dedup)
     values (r.trip_id, null, r.tname,
-      case when r.it ->> 'mode' = 'plane' then 'Uçuşuna 3 saat kaldı: ' else '1 saat sonra: ' end
+      case when r.m = 'plane' then 'Uçuşuna 3 saat kaldı: ' else '1 saat sonra: ' end
         || '“' || left(coalesce(nullif(r.it ->> 'title', ''), 'Plan'), 100) || '”, ' || lpad(r.hm[1], 2, '0') || ':' || r.hm[2],
-      '#' || r.trip_id || '-' || case when coalesce(r.it ->> 'mode', '') <> '' then 'ulasim' else 'tarihler' end,
+      '#' || r.trip_id || '-' || case when r.m is not null then 'ulasim' else 'tarihler' end,
       'hatirlat-' || r.iid,
       'hatirlat:' || r.trip_id || ':' || r.iid || ':' || r.dt || ':' || coalesce(r.it ->> 'time', ''))
     on conflict (dedup) do nothing;

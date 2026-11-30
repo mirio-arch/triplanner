@@ -495,30 +495,37 @@ A.FloatField = function(p){
 var tiSeq = 0;
 A.TimeInput = function(p){
   var id = React.useRef("ti" + (++tiSeq)).current, sp = A.splitTime(p.value), zones = p.zones || [], shown = sp.zone || (zones.length ? zones[zones.length - 1][0] : "");
-  var open = React.useState(false);
+  var open = React.useState(false), wrap = React.useRef(null), pop = React.useRef(null);
   function compose(clock, zone){ return clock ? sp.pre + clock + (zone ? " " + zone : "") : ""; }
   var hhmm = /^\d{1,2}[:.]\d{2}$/.test(sp.clock || "") ? sp.clock.replace(".", ":").replace(/^(\d):/, "0$1:") : "";
+  /* açılır pencere: dışarı dokununca kapanır, açılınca görünür alana kayar */
+  React.useEffect(function(){
+    if(!open[0]) return;
+    function down(e){ if(wrap.current && !wrap.current.contains(e.target)) open[1](false); }
+    function key(e){ if(e.key === "Escape"){ e.stopPropagation(); open[1](false); } }
+    document.addEventListener("pointerdown", down, true); document.addEventListener("keydown", key, true);
+    var tm = setTimeout(function(){ if(pop.current) pop.current.scrollIntoView({block: "nearest", behavior: "smooth"}); }, 60);
+    return function(){ document.removeEventListener("pointerdown", down, true); document.removeEventListener("keydown", key, true); clearTimeout(tm); };
+  }, [open[0]]);
   var zoneSeg = zones.length > 1 ? h("div", {className: "app-curseg app-timein__zones" + (hhmm ? "" : " is-off"), role: "radiogroup", "aria-label": "Hangi ülkenin saati?"}, zones.map(function(z){
       return h("button", {key: z[0], type: "button", role: "radio", "aria-checked": shown === z[0] ? "true" : "false", "aria-label": z[1] + " saati", title: z[1], disabled: !hhmm,
         onClick: function(){ p.onChange(compose(sp.clock, z[0])); }}, z[0]);
     })) : null;
   var clear = hhmm ? h("button", {type: "button", className: "app-timein__clear", "aria-label": "Saati kaldır", onClick: function(){ p.onChange(""); }}, h(T.Icon, {name: "close", size: 16})) : null;
-  /* telefonda kendi penceremiz: tekerlek ve ülke saati (tarih seçimi gibi) */
+  /* telefonda kendi seçicimiz: alanın altında açılır pencere (üstüne ayrıca pencere açılmaz) */
   if(A.isPhone){
-    var sheet = open[0] && window.ReactDOM ? ReactDOM.createPortal(
-      h(T.Sheet, {placement: "bottom", direction: "none", title: p.label || "Saat", onClose: function(){ open[1](false); },
-          primaryLabel: "Tamam", onPrimary: function(){ open[1](false); }, secondaryLabel: hhmm ? "Temizle" : null, onSecondary: function(){ p.onChange(""); open[1](false); }},
-        h("div", {className: "app-timesheet", onKeyDown: function(e){ if(e.key === "Escape"){ e.stopPropagation(); open[1](false); } }},
-          h(A.ClockField, {id: id + "w", noLabel: true, value: p.value, zones: zones, onChange: p.onChange}))),
-      document.querySelector(".app-root") || document.body) : null;
-    return h("div", {className: "app-timein"},
+    return h("div", {ref: wrap, className: "app-timein app-timein--pop"},
       h("div", {className: "tp-field app-timein__f"},
         h("div", {className: "app-ff app-ff--time" + (hhmm ? " is-filled" : "") + (open[0] ? " is-open" : "")},
-          h("button", {type: "button", id: id, className: "app-ff__input app-ff__btn body", "aria-haspopup": "dialog", onClick: function(){ open[1](true); }},
+          h("button", {type: "button", id: id, className: "app-ff__input app-ff__btn body", "aria-haspopup": "dialog", "aria-expanded": open[0] ? "true" : "false", "aria-controls": id + "-pop", onClick: function(){ open[1](!open[0]); }},
             hhmm ? h("span", null, hhmm, sp.zone ? h("small", null, " " + sp.zone) : null) : null),
           h("label", {htmlFor: id, className: "app-ff__label"}, p.label || "Saat"),
           clear)),
-      sheet);
+      open[0] ? h("div", {ref: pop, id: id + "-pop", className: "app-timepop", role: "dialog", "aria-label": p.label || "Saat"},
+        h(A.ClockField, {id: id + "w", noLabel: true, value: p.value, zones: zones, onChange: p.onChange}),
+        h("div", {className: "app-timepop__foot"},
+          hhmm ? h(T.Button, {variant: "ghost", size: "sm", onClick: function(){ p.onChange(""); }}, "Temizle") : null,
+          h(T.Button, {variant: "primary", size: "sm", onClick: function(){ open[1](false); }}, "Tamam"))) : null);
   }
   return h("div", {className: "app-timein"},
     h("div", {className: "tp-field app-timein__f"},

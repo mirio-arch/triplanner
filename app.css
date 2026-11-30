@@ -1304,3 +1304,9 @@ a{color:var(--foreground-secondary)}
 .app-ff--time.is-open:not(.is-filled) .app-ff__input+.app-ff__label{transform:translateY(-10px) scale(.75);font-weight:500;color:var(--foreground-primary)}
 .app-ff--time.is-open .app-ff__input{border-color:var(--border-focus);box-shadow:0 0 0 3px var(--background-primary-weak)}
 .app-timesheet{padding:4px 0 8px}
+/* saat seçici: alanın altında açılır pencere */
+.app-timein--pop{position:relative}
+.app-timepop{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;display:flex;flex-direction:column;gap:10px;padding:12px 14px;border:1px solid var(--border);border-radius:18px;background:var(--background-raised);box-shadow:0 18px 40px -16px rgba(11,16,48,.45);transform-origin:50% 0;animation:tp-timepop .18s cubic-bezier(.22,1,.36,1) both}
+.app-timepop__foot{display:flex;justify-content:flex-end;gap:8px}
+@keyframes tp-timepop{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.app-timepop{animation:none}}

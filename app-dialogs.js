@@ -128,7 +128,8 @@ function TransitSheet(p){
     /* havalimanı kodu şehirden kendiliğinden bulunur */
     var codes = {fromCode: v.mode === "plane" ? D.airportOf(v.origin) : "", toCode: v.mode === "plane" ? D.airportOf(v.dest) : ""};
     ["fromCode", "toCode"].forEach(function(k){ if(codes[k]) x[k] = codes[k]; else delete x[k]; });
-    if(!flexOk) delete x.flex; else if(v.flexTouched || typeof x.flex === "boolean") x.flex = !!v.flex;
+    /* esnek saat yalnız açıkça işaretlenirse; işaretliyse hatırlatma gitmez */
+    if(!flexOk) delete x.flex; else x.flex = !!v.flex;
     if(v.ticket) x.ticket = v.ticket; else delete x.ticket;
     x.time = D.str(v.time.trim(), 40); x.end = D.str(v.end.trim(), 20); x.duration = D.str(v.duration.trim(), 40); x.note = D.str(v.note, 800); x.link = fixLink(v.link); x.critical = !!v.critical;
     /* fiyat yalnız "Harcamalara ekle" işaretliyken girilir */
@@ -145,7 +146,7 @@ function TransitSheet(p){
   var dayOpts = t.days.map(function(d){ return {label: A.dayLabel(t, d.id, true) + ", " + A.dayTitle(t, d), value: d.id}; });
   var body;
   /* kare kartlar, üçlü sıra; sınır geçişi ayrı seçenek değil (yürüyerek ya da araçla seçilir), eski kayıtlarda görünür */
-  if(step[0] === 0) body = h("div", {className: "app-modetiles"}, h(T.RadioGroup, {label: "Nasıl gidiyorsun?", variant: "tiles", columns: 3, value: v.mode, onChange: function(x){ set(v.flexTouched ? {mode: x} : {mode: x, flex: A.isFlexTransit({mode: x})}); },
+  if(step[0] === 0) body = h("div", {className: "app-modetiles"}, h(T.RadioGroup, {label: "Nasıl gidiyorsun?", variant: "tiles", columns: 3, value: v.mode, onChange: function(x){ set({mode: x}); },
     items: MODE_ITEMS.filter(function(m){ return m[0] !== "border" || (it && A.modeOf(it) === "border"); }).map(function(m){ return {label: m[1], value: m[0], icon: m[2]}; })}));
   else if(step[0] === 1) body = h("div", {className: "app-stack"},
     v.mode === "border" ? h(T.TextField, {label: A.req("Sınır kapısı"), value: v.origin, placeholder: "Sarp", onChange: function(x){ set("origin", x); err[1](""); }, autoFocus: !A.isPhone})
@@ -164,7 +165,7 @@ function TransitSheet(p){
     /* saatle ilgili seçenekler saatlerin hemen altında (planlardaki gibi) */
     /* yolculuklar kendiliğinden hatırlatılır: uçuş 3 saat, diğerleri 1 saat önce */
     v.time && !flex ? h("p", {className: "app-hint"}, h(T.Icon, {name: "bell", size: 14}), v.mode === "plane" ? "Uçuştan 3 saat önce hatırlatılır." : "Yola çıkmadan 1 saat önce hatırlatılır.") : null,
-    flexOk ? h(T.Checkbox, {label: "Saati esnek", description: "Belli bir bileti ya da saati olmayan yolculuk. Ulaşım'da sade bir satır olarak durur.", checked: v.flex, onChange: function(x){ set({flex: x, flexTouched: true}); }}) : null);
+    flexOk ? h(T.Checkbox, {label: "Saati esnek", description: "Saati belli değilse işaretle: hatırlatma gönderilmez, Ulaşım'da sade bir satır olarak durur.", checked: v.flex, onChange: function(x){ set({flex: x, flexTouched: true}); }}) : null);
   else if(step[0] === 2){
     var tkSum = [v.carrier, v.code, v.seat].map(function(x){ return String(x || "").trim(); }).filter(Boolean).concat(v.ticket ? ["dosya ekli"] : []).join(", ");
     body = h("div", {className: "app-tsteps"},
