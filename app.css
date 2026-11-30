@@ -1140,13 +1140,19 @@ a{color:var(--foreground-secondary)}
   .app-pushpop__slide.is-on .app-pushpop__card,.app-pushpop__glow,.app-pushpop__slide.is-on .app-pushpop__trail,.app-pushpop__slide.is-on .app-pushpop__plane{animation:none}
   .app-pushpop__trail{transform:none}.app-pushpop__plane{left:92%}
 }
-/* ulaşım: katlanır bilet bilgileri; fiyat "Harcamalara ekle"nin altında */
-.app-tkfold{padding:0;overflow:hidden}
-.app-tkfold__head{display:flex;align-items:center;gap:var(--space-3);width:100%;min-height:56px;padding:var(--space-2) var(--space-3);border:0;background:none;color:var(--foreground);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.app-tkfold__head .tp-icon{--tp-duo:currentColor;flex:none}
-.app-tkfold__title{display:flex;flex-direction:column;gap:1px;flex:1;min-width:0}
-.app-tkfold__chev{color:var(--foreground-weak);transition:transform var(--duration-base,.2s) var(--ease-standard,ease)}
+/* ulaşım ayrıntıları: üç net bölüm; bilet kartı renkli ve katlanır */
+.app-tsteps{display:flex;flex-direction:column;gap:28px}
+.app-tgroup{display:flex;flex-direction:column;gap:12px}
+.app-tgroup__h{margin:0;font:600 13px/18px var(--font-sans);letter-spacing:.02em;color:var(--foreground-weak)}
+.app-tkfold{border-radius:18px;overflow:hidden;border:1px solid rgba(129,140,248,.35);background:linear-gradient(135deg,rgba(96,165,250,.14),rgba(168,85,247,.14))}
+.app-tkfold__head{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:14px 16px;border:0;background:none;color:var(--foreground);text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.app-tkfold__ic{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,var(--background-primary),var(--background-primary-end,#7c3aed));color:var(--foreground-on-primary)}
+.app-tkfold__ic .tp-icon,.app-tkfold__chev{--tp-duo:currentColor;--tp-duo-opacity:.5}
+.app-tkfold__title{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
+.app-tkfold__name{font:600 15px/20px var(--font-sans)}
+.app-tkfold__sum{color:var(--foreground-weak)}
+.app-tkfold__chev{flex:none;color:var(--foreground-primary);transition:transform var(--duration-base,.2s) var(--ease-standard,ease)}
 .app-tkfold.is-open .app-tkfold__chev{transform:rotate(180deg)}
-.app-tkfold__body{padding:0 var(--space-3) var(--space-3)}
-.app-expwith{gap:0}
-.app-expwith__field{padding:var(--space-3) 0 0 calc(var(--space-6) + 4px)}
+.app-tkfold__body{padding:4px 16px 16px}
+.app-tkfold__body .tp-input{background:var(--background-raised)}
+.app-expwith__field{padding:4px 0 0 calc(var(--space-6) + 4px)}

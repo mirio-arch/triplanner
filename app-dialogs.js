@@ -159,32 +159,38 @@ function TransitSheet(p){
         h(A.ClockField, {id: "trv", label: v.mode === "plane" ? "İniş saati" : "Varış saati", optional: true, value: v.end, zones: A.tripZones(t), onChange: function(x){ set("end", x); }}))
       : h("div", {className: "app-two"},
       h(T.TextField, {label: v.mode === "plane" ? "Biniş saati" : "Kalkış saati", value: v.time, placeholder: "08:40", onChange: function(x){ set("time", x); }, hint: "Ülke saati farklıysa sonuna TR ya da GE yaz."}),
-      h(T.TextField, {label: v.mode === "plane" ? "İniş saati" : "Varış saati", optional: true, value: v.end, placeholder: "11:00", onChange: function(x){ set("end", x); }})));
+      h(T.TextField, {label: v.mode === "plane" ? "İniş saati" : "Varış saati", optional: true, value: v.end, placeholder: "11:00", onChange: function(x){ set("end", x); }})),
+    /* saatle ilgili seçenekler saatlerin hemen altında (planlardaki gibi) */
+    h(T.Checkbox, {label: "Kesin saat", description: "Kaçırılmaması gereken saat; kartta öne çıkar ve 1 saat önce hatırlatılır.", checked: v.critical, onChange: function(x){ set("critical", x); }}),
+    flexOk ? h(T.Checkbox, {label: "Saati esnek", description: "Belli bir bileti ya da saati olmayan yolculuk. Ulaşım'da sade bir satır olarak durur.", checked: v.flex, onChange: function(x){ set({flex: x, flexTouched: true}); }}) : null);
   else if(step[0] === 2){
     var tkSum = [v.carrier, v.code, v.seat].map(function(x){ return String(x || "").trim(); }).filter(Boolean).concat(v.ticket ? ["dosya ekli"] : []).join(", ");
-    body = h("div", {className: "app-stack"},
-      flexOk ? h(T.Checkbox, {label: "Saati esnek", description: "Belli bir bileti ya da saati olmayan yolculuk. Ulaşım'da sade bir satır olarak durur.", checked: v.flex, onChange: function(x){ set({flex: x, flexTouched: true}); }}) : null,
-      flex ? null : h("div", {className: "app-ticketfields app-tkfold" + (tkOpen[0] ? " is-open" : "")},
+    body = h("div", {className: "app-tsteps"},
+      /* 1) bilet: renkli, katlanır kart */
+      flex ? null : h("div", {className: "app-tkfold" + (tkOpen[0] ? " is-open" : "")},
         h("button", {type: "button", className: "app-tkfold__head", "aria-expanded": tkOpen[0] ? "true" : "false", "aria-controls": "tk-fields", onClick: function(){ tkOpen[1](!tkOpen[0]); }},
-          h(T.Icon, {name: "ticket", size: 18}),
-          h("span", {className: "app-tkfold__title"}, h("span", {className: "body-sm-strong"}, "Bilet bilgileri"),
-            h("span", {className: "body-sm app-muted app-ellipsis"}, tkSum || "Firma, sefer no, koltuk, bilet dosyası")),
-          h(T.Icon, {name: "chevron-down", size: 18, className: "app-tkfold__chev"})),
+          h("span", {className: "app-tkfold__ic", "aria-hidden": "true"}, h(T.Icon, {name: "ticket", size: 20})),
+          h("span", {className: "app-tkfold__title"}, h("span", {className: "app-tkfold__name"}, "Bilet bilgileri"),
+            h("span", {className: "body-sm app-ellipsis app-tkfold__sum"}, tkSum || "Firma, " + (v.mode === "plane" ? "uçuş" : "sefer") + " no, koltuk, dosya")),
+          h(T.Icon, {name: "chevron-down", size: 20, className: "app-tkfold__chev"})),
         h(A.Expand, {open: tkOpen[0]}, h("div", {id: "tk-fields", className: "app-stack app-tkfold__body"},
           h("div", {className: "app-two"},
             h(T.TextField, {label: "Firma", value: v.carrier, placeholder: v.mode === "plane" ? "Pegasus" : (v.mode === "train" ? "GR" : "Metro"), onChange: function(x){ set("carrier", x); }}),
             h(T.TextField, {label: v.mode === "plane" ? "Uçuş no" : "Sefer no", value: v.code, placeholder: v.mode === "plane" ? "PC 2846" : "1234", onChange: function(x){ set("code", x); }})),
           h(T.TextField, {label: v.mode === "plane" ? "Koltuk ya da kapı" : "Koltuk ya da peron", value: v.seat, placeholder: v.mode === "plane" ? "14C" : "Peron 7", onChange: function(x){ set("seat", x); }}),
           h(TicketFile, {value: v.ticket, onChange: function(x){ set("ticket", x); }})))),
-      /* fiyat, "Harcamalara ekle"nin altında: işaretliyse görünür */
-      h("div", {className: "app-stack app-expwith"},
+      /* 2) harcama: fiyat işaretin altında */
+      h("section", {className: "app-tgroup", "aria-labelledby": "tg-exp"},
+        h("h3", {id: "tg-exp", className: "app-tgroup__h"}, "Harcama"),
         h(T.Checkbox, {label: "Harcamalara ekle", description: "Bilet fiyatı Harcamalar'da Ulaşım kategorisine düşer.", checked: v.addExp, strong: true, onChange: function(x){ set("addExp", x); }}),
         h(A.Expand, {open: v.addExp}, h("div", {className: "app-expwith__field"},
           h(T.MoneyField, {label: "Bilet fiyatı", optional: true, value: v.amount, currency: v.currency, currencies: D.curList(t), hint: "Gidiş-dönüş tek biletse toplamı yaz.", autoFocus: p.step === 2 && !A.isPhone,
             onChange: function(o){ set({amount: o.value, currency: o.currency}); }})))),
-      h(T.TextField, {label: "Not", optional: true, multiline: true, rows: 2, value: v.note, placeholder: "Rezervasyon kodu, şoför numarası…", onChange: function(x){ set("note", x); }}),
-      h(T.TextField, {label: "Bağlantı", optional: true, value: v.link, placeholder: "https://", onChange: function(x){ set("link", x); }}),
-      h(T.Checkbox, {label: "Kesin saat", description: "Kaçırılmaması gereken saat; kartta öne çıkar.", checked: v.critical, onChange: function(x){ set("critical", x); }}));
+      /* 3) ek bilgiler */
+      h("section", {className: "app-tgroup", "aria-labelledby": "tg-more"},
+        h("h3", {id: "tg-more", className: "app-tgroup__h"}, "Ek bilgiler"),
+        h(T.TextField, {label: "Not", optional: true, multiline: true, rows: 2, value: v.note, placeholder: "Rezervasyon kodu, şoför numarası…", onChange: function(x){ set("note", x); }}),
+        h(T.TextField, {label: "Bağlantı", optional: true, value: v.link, placeholder: "https://", onChange: function(x){ set("link", x); }})));
   }
   else {
     var amount = v.addExp ? D.parseAmount(v.amount) : 0;
