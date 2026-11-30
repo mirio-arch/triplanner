@@ -8,8 +8,10 @@ A.transitOf = transitOf;
 function modeOf(it){ return it.mode || D.guessMode(it); }
 A.modeOf = modeOf;
 var FLEX_MODES = {taxi: 1, walk: 1, car: 1, border: 1};
-function isFlex(it){ return typeof it.flex === "boolean" ? it.flex : !!FLEX_MODES[modeOf(it)]; }
+function isFlex(it){ var m = modeOf(it); return FLEX_MODES[m] ? (typeof it.flex === "boolean" ? it.flex : true) : false; }
 A.isFlexTransit = isFlex;
+/* "saati esnek" yalnız biletsiz yolculuklarda anlamlı: araç, taksi, yürüyüş, sınır */
+A.canFlex = function(mode){ return !!FLEX_MODES[mode]; };
 var MODE_ICON = {plane: "plane", bus: "bus", train: "train", car: "car", taxi: "car", walk: "walk", border: "id"};
 
 /* ---------- Güzergâh, saat, sıra ---------- */
