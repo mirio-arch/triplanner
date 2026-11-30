@@ -365,10 +365,9 @@ var PUSH_SLIDES = [
 ];
 function PushScene(p){
   var s = p.s;
+  /* zemin ve saat sabit (pencerede); burada yalnız kayan içerik: bildirimler alttan gelir */
   return h("div", {className: "app-pushpop__scene app-pushpop__scene--" + s.k, "aria-hidden": "true"},
-    h("span", {className: "app-pushpop__glow"}),
     s.k === "remind" ? h("span", {className: "app-pushpop__flight"}, h("span", {className: "app-pushpop__trail"}), h("span", {className: "app-pushpop__plane"}, h(T.Icon, {name: "plane", size: 26}))) : null,
-    h("span", {className: "app-pushpop__clock"}, "21:24"),
     h("span", {className: "app-pushpop__cards"}, s.cards.map(function(cd, i){
       return h("span", {key: i, className: "app-pushpop__card", style: {animationDelay: (0.25 + i * 0.55) + "s"}},
         h(A.LogoMark, {size: 30, className: "app-pushpop__icon"}),
@@ -379,6 +378,8 @@ function PushScene(p){
 }
 function PushAsk(){
   var B = window.TPB, busy = React.useState(false), err = React.useState(""), idx = React.useState(0), auto = React.useRef(true), track = React.useRef(null), box = React.useRef(null);
+  /* bir sayfanın bildirimleri ilk görüldüğünde gelir ve orada kalır (kaydırırken kaybolmaz) */
+  var seen = React.useState({0: true});
   function later(){ B.pushAskLater(); close(); }
   function on(){
     busy[1](true); err[1]("");
@@ -397,13 +398,14 @@ function PushAsk(){
     var tm = setInterval(function(){ if(auto.current){ var el = track.current; if(!el) return; var i = Math.round(el.scrollLeft / el.clientWidth); go((i + 1) % PUSH_SLIDES.length); } }, 4200);
     return function(){ clearInterval(tm); };
   }, []);
-  function onScroll(e){ var el = e.currentTarget, i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if(i !== idx[0]) idx[1](i); }
+  function onScroll(e){ var el = e.currentTarget, i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if(i !== idx[0]){ idx[1](i); if(!seen[0][i]){ var n = Object.assign({}, seen[0]); n[i] = true; seen[1](n); } } }
   function stop(){ auto.current = false; }
   return h("div", {className: "tp-scrim app-pushscrim", onMouseDown: function(e){ if(e.target === e.currentTarget) later(); }, onKeyDown: function(e){ if(e.key === "Escape"){ e.stopPropagation(); later(); } }},
     h("section", {ref: box, tabIndex: -1, role: "dialog", "aria-modal": "true", "aria-labelledby": "pushpop-t", className: "tp-dialog app-pushpop"},
+      h("div", {className: "app-pushpop__bg", "aria-hidden": "true"}, h("span", {className: "app-pushpop__glow"}), h("span", {className: "app-pushpop__clock"}, "21:24")),
       h("div", {ref: track, className: "app-pushpop__track", onScroll: onScroll, onPointerDown: stop, onTouchStart: stop},
         PUSH_SLIDES.map(function(s, i){
-          return h("div", {key: s.k, className: "app-pushpop__slide" + (i === idx[0] ? " is-on" : ""), role: "group", "aria-roledescription": "sayfa", "aria-label": (i + 1) + " / " + PUSH_SLIDES.length, "aria-hidden": i === idx[0] ? undefined : "true"},
+          return h("div", {key: s.k, className: "app-pushpop__slide" + (i === idx[0] ? " is-on" : "") + (seen[0][i] ? " is-seen" : ""), role: "group", "aria-roledescription": "sayfa", "aria-label": (i + 1) + " / " + PUSH_SLIDES.length, "aria-hidden": i === idx[0] ? undefined : "true"},
             h(PushScene, {s: s}),
             h("div", {className: "app-pushpop__text"},
               h("h2", {id: i === idx[0] ? "pushpop-t" : undefined, className: "section-title"}, s.title),
