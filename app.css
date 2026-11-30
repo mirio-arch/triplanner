@@ -1313,3 +1313,8 @@ a{color:var(--foreground-secondary)}
 /* bilet fiyatı zorunlu: eksikse kırmızı çerçeve */
 .app-expwith__field.is-invalid .tp-money__input{border-color:var(--border-danger);box-shadow:inset 0 0 0 1px var(--border-danger)}
 .app-hint.tp-field__error{color:var(--foreground-danger)}
+/* gezi başlığı: sağdaki düğmelerle aynı boyda hap; geri oku dışarıda */
+.app-phonehead__trip{flex:0 1 auto;margin-right:auto;height:44px;min-height:44px;gap:0;padding:0 16px;border-radius:var(--radius-full);background:var(--background-on-shell,rgba(255,255,255,.08));transition:background-color .15s ease,transform .15s ease}
+.app-phonehead__trip:active{background:rgba(255,255,255,.16);transform:scale(.98)}
+.app-phonehead__trip .app-phonehead__name{font:700 15px/18px var(--font-sans)}
+.app-phonehead__trip .app-phonehead__sub{font:500 11px/14px var(--font-sans)}

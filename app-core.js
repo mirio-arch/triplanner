@@ -1058,7 +1058,7 @@ function PhoneHeader(){
   return h("header", {className: "tp-onshell app-phonehead"},
     h("a", {href: "#home", className: "app-phonehead__back", "aria-label": "Gezilerin", title: "Gezilerin"}, h(T.Icon, {name: "chevron-left", size: 24})),
     h("button", {type: "button", className: "app-phonehead__trip", onClick: function(){ S.dialog = {kind: "trip-menu"}; A.render(); }, "aria-label": "Gezi değiştir: " + t.name},
-      h("span", {className: "app-phonehead__name"}, h("span", {className: "app-ellipsis"}, t.name), h(T.Icon, {name: "chevron-down", size: 16, className: "app-phonehead__chev"})),
+      h("span", {className: "app-phonehead__name"}, h("span", {className: "app-ellipsis"}, t.name)),
       h("span", {className: "app-phonehead__sub app-ellipsis"}, A.shortRange(t) + ", " + t.days.length + " gün")),
     h(A.ActivityButton, {onShell: true}),
     h(A.AvatarButton, {size: 40}));
