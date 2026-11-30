@@ -346,9 +346,32 @@ function Activity(){
   var body = h(A.ActivityFeed, {t: t, seenAt: seen});
   return h(T.Sheet, {title: "Son hareketler", eyebrow: t.name, placement: A.isPhone ? "bottom" : "right", onClose: ask, direction: "none"}, body);
 }
-/* İlk girişte bildirim izni: önce ne için olduğu anlatılır, iPhone'un kendi izni düğmeye basınca açılır */
+/* İlk girişte bildirim izni: ortada açılan pencere. Üstte büyük canlı görsel, altında başlık ve açıklama;
+   yana kayan üç sayfa neden açılacağını gösterir. iPhone'un kendi izni "Bildirimleri aç"a basınca çıkar. */
+var PUSH_SLIDES = [
+  {k: "chat", title: "Mesajları kaçırma", text: "Yol arkadaşların sohbete yazınca kimin hangi geziden yazdığını hemen görürsün.",
+    cards: [["Ayşe, Kapadokya", "Yarın kaçta çıkıyoruz?"], ["Mert, Kapadokya", "Ben 9'da hazırım, kahvaltıda buluşalım"]]},
+  {k: "add", title: "Eklenenlerden haberin olsun", text: "Biri harcama, plan ya da yolculuk ekleyince bildirim gelir.",
+    cards: [["Ayşe, Kapadokya", "“Taksi” harcamasını ekledi, 450 TL"], ["Mert, Kapadokya", "“Balon turu” planını ekledi, 2. gün"]]},
+  {k: "remind", title: "Uçuşunu unutma", text: "Uçuştan 3 saat, kesin saatli planlardan 1 saat önce hatırlatırız.",
+    cards: [["Kapadokya", "Uçuşuna 3 saat kaldı: “İstanbul → Kayseri”, 08:30"]]}
+];
+function PushScene(p){
+  var s = p.s;
+  return h("div", {className: "app-pushpop__scene app-pushpop__scene--" + s.k, "aria-hidden": "true"},
+    h("span", {className: "app-pushpop__glow"}),
+    s.k === "remind" ? h("span", {className: "app-pushpop__flight"}, h("span", {className: "app-pushpop__trail"}), h("span", {className: "app-pushpop__plane"}, h(T.Icon, {name: "plane", size: 26}))) : null,
+    h("span", {className: "app-pushpop__clock"}, "21:24"),
+    h("span", {className: "app-pushpop__cards"}, s.cards.map(function(cd, i){
+      return h("span", {key: i, className: "app-pushpop__card", style: {animationDelay: (0.25 + i * 0.55) + "s"}},
+        h(A.LogoMark, {size: 30, className: "app-pushpop__icon"}),
+        h("span", {className: "app-pushpop__ctext"},
+          h("span", {className: "app-pushpop__ctitle"}, cd[0], h("span", {className: "app-pushpop__now"}, "şimdi")),
+          h("span", {className: "app-pushpop__cbody"}, cd[1])));
+    })));
+}
 function PushAsk(){
-  var B = window.TPB, busy = React.useState(false), err = React.useState("");
+  var B = window.TPB, busy = React.useState(false), err = React.useState(""), idx = React.useState(0), auto = React.useRef(true), track = React.useRef(null), box = React.useRef(null);
   function later(){ B.pushAskLater(); close(); }
   function on(){
     busy[1](true); err[1]("");
@@ -358,19 +381,35 @@ function PushAsk(){
       err[1](e && /key/.test(e.message || "") ? "Bildirim sunucusu henüz kurulmamış." : "Bildirimler açılamadı. Profil > Bildirimler'den tekrar deneyebilirsin.");
     });
   }
-  var rows = [["user", "Sohbet mesajları", "Yol arkadaşların yazınca, kimin hangi geziden yazdığıyla"],
-    ["receipt", "Yeni harcama ve planlar", "Biri harcama, plan ya da yolculuk ekleyince"],
-    ["plane", "Hatırlatmalar", "Uçuştan 3 saat, kesin saatli plandan 1 saat önce"]];
-  return h(Modal, {title: "Bildirimleri aç", description: "Gezide olan biteni kaçırma.", width: "420px", onClose: later},
-    h("div", {className: "app-stack"},
-      h("ul", {className: "app-pushask"}, rows.map(function(r){
-        return h("li", {key: r[1], className: "app-pushask__row"},
-          h("span", {className: "app-pushask__ic", "aria-hidden": "true"}, h(T.Icon, {name: r[0], size: 20})),
-          h("span", {className: "app-pushask__text"}, h("strong", {className: "body"}, r[1]), h("span", {className: "body-sm app-muted"}, r[2])));
+  function go(i){ var el = track.current; if(!el) return; el.scrollTo({left: i * el.clientWidth, behavior: "smooth"}); }
+  /* kendiliğinden ilerler; dokunulunca durur */
+  React.useEffect(function(){
+    if(box.current) box.current.focus();
+    var still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if(still) return;
+    var tm = setInterval(function(){ if(auto.current){ var el = track.current; if(!el) return; var i = Math.round(el.scrollLeft / el.clientWidth); go((i + 1) % PUSH_SLIDES.length); } }, 4200);
+    return function(){ clearInterval(tm); };
+  }, []);
+  function onScroll(e){ var el = e.currentTarget, i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if(i !== idx[0]) idx[1](i); }
+  function stop(){ auto.current = false; }
+  return h("div", {className: "tp-scrim app-pushscrim", onMouseDown: function(e){ if(e.target === e.currentTarget) later(); }, onKeyDown: function(e){ if(e.key === "Escape"){ e.stopPropagation(); later(); } }},
+    h("section", {ref: box, tabIndex: -1, role: "dialog", "aria-modal": "true", "aria-labelledby": "pushpop-t", className: "tp-dialog app-pushpop"},
+      h("div", {ref: track, className: "app-pushpop__track", onScroll: onScroll, onPointerDown: stop, onTouchStart: stop},
+        PUSH_SLIDES.map(function(s, i){
+          return h("div", {key: s.k, className: "app-pushpop__slide" + (i === idx[0] ? " is-on" : ""), role: "group", "aria-roledescription": "sayfa", "aria-label": (i + 1) + " / " + PUSH_SLIDES.length, "aria-hidden": i === idx[0] ? undefined : "true"},
+            h(PushScene, {s: s}),
+            h("div", {className: "app-pushpop__text"},
+              h("h2", {id: i === idx[0] ? "pushpop-t" : undefined, className: "section-title"}, s.title),
+              h("p", {className: "body-sm app-muted"}, s.text)));
+        })),
+      h("div", {className: "app-pushpop__dots"}, PUSH_SLIDES.map(function(s, i){
+        return h("button", {key: s.k, type: "button", className: i === idx[0] ? "is-on" : "", "aria-label": (i + 1) + ". sayfa", "aria-current": i === idx[0] ? "true" : undefined, onClick: function(){ stop(); go(i); }});
       })),
-      h("p", {className: "body-sm app-muted", style: {margin: 0}}, "Sonra Profil > Bildirimler'den istediğin zaman kapatabilirsin."),
-      err[0] ? h("p", {className: "body-sm tp-field__error", role: "alert", style: {margin: 0}}, err[0]) : null,
-      h(Foot, null, h(T.Button, {variant: "ghost", onClick: later}, "Şimdi değil"), h(T.Button, {variant: "primary", icon: "bell", onClick: on, disabled: busy[0]}, "Bildirimleri aç"))));
+      h("div", {className: "app-pushpop__acts"},
+        err[0] ? h("p", {className: "body-sm tp-field__error", role: "alert", style: {margin: 0}}, err[0]) : null,
+        h(T.Button, {variant: "primary", icon: "bell", full: true, onClick: on, disabled: busy[0]}, busy[0] ? "Açılıyor…" : "Bildirimleri aç"),
+        h(T.Button, {variant: "ghost", full: true, onClick: later}, "Şimdi değil")),
+      h("span", {className: "app-pushpop__x"}, h(T.IconButton, {icon: "close", label: "Kapat", size: "sm", onClick: later}))));
 }
 function TripMenu(){
   return h(T.Sheet, {title: "Geziler", placement: "bottom", onClose: ask, direction: "none"},
