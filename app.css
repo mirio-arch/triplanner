@@ -1298,3 +1298,9 @@ a{color:var(--foreground-secondary)}
 .tp-sheet__head:has(.tp-sheet__titles>.label:first-child)>.tp-iconbtn{margin-top:17px}
 /* saat alanı: diğerleri gibi, boşken başlık içeride; dolu ya da seçiliyken çerçeveye çıkar */
 .app-ff--time:not(.is-filled):not(:focus-within) .app-ff__input+.app-ff__label{transform:translateY(16px);font-weight:400}
+/* saat (telefon): alan bir düğme, dokununca kendi penceremiz açılır */
+.app-ff__btn{text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;font-variant-numeric:tabular-nums}
+.app-ff__btn small{font-size:12px;font-weight:600;color:var(--foreground-weak)}
+.app-ff--time.is-open:not(.is-filled) .app-ff__input+.app-ff__label{transform:translateY(-10px) scale(.75);font-weight:500;color:var(--foreground-primary)}
+.app-ff--time.is-open .app-ff__input{border-color:var(--border-focus);box-shadow:0 0 0 3px var(--background-primary-weak)}
+.app-timesheet{padding:4px 0 8px}

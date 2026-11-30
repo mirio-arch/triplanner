@@ -495,19 +495,39 @@ A.FloatField = function(p){
 var tiSeq = 0;
 A.TimeInput = function(p){
   var id = React.useRef("ti" + (++tiSeq)).current, sp = A.splitTime(p.value), zones = p.zones || [], shown = sp.zone || (zones.length ? zones[zones.length - 1][0] : "");
+  var open = React.useState(false);
   function compose(clock, zone){ return clock ? sp.pre + clock + (zone ? " " + zone : "") : ""; }
   var hhmm = /^\d{1,2}[:.]\d{2}$/.test(sp.clock || "") ? sp.clock.replace(".", ":").replace(/^(\d):/, "0$1:") : "";
+  var zoneSeg = zones.length > 1 ? h("div", {className: "app-curseg app-timein__zones" + (hhmm ? "" : " is-off"), role: "radiogroup", "aria-label": "Hangi ülkenin saati?"}, zones.map(function(z){
+      return h("button", {key: z[0], type: "button", role: "radio", "aria-checked": shown === z[0] ? "true" : "false", "aria-label": z[1] + " saati", title: z[1], disabled: !hhmm,
+        onClick: function(){ p.onChange(compose(sp.clock, z[0])); }}, z[0]);
+    })) : null;
+  var clear = hhmm ? h("button", {type: "button", className: "app-timein__clear", "aria-label": "Saati kaldır", onClick: function(){ p.onChange(""); }}, h(T.Icon, {name: "close", size: 16})) : null;
+  /* telefonda kendi penceremiz: tekerlek ve ülke saati (tarih seçimi gibi) */
+  if(A.isPhone){
+    var sheet = open[0] && window.ReactDOM ? ReactDOM.createPortal(
+      h(T.Sheet, {placement: "bottom", direction: "none", title: p.label || "Saat", onClose: function(){ open[1](false); },
+          primaryLabel: "Tamam", onPrimary: function(){ open[1](false); }, secondaryLabel: hhmm ? "Temizle" : null, onSecondary: function(){ p.onChange(""); open[1](false); }},
+        h("div", {className: "app-timesheet", onKeyDown: function(e){ if(e.key === "Escape"){ e.stopPropagation(); open[1](false); } }},
+          h(A.ClockField, {id: id + "w", noLabel: true, value: p.value, zones: zones, onChange: p.onChange}))),
+      document.querySelector(".app-root") || document.body) : null;
+    return h("div", {className: "app-timein"},
+      h("div", {className: "tp-field app-timein__f"},
+        h("div", {className: "app-ff app-ff--time" + (hhmm ? " is-filled" : "") + (open[0] ? " is-open" : "")},
+          h("button", {type: "button", id: id, className: "app-ff__input app-ff__btn body", "aria-haspopup": "dialog", onClick: function(){ open[1](true); }},
+            hhmm ? h("span", null, hhmm, sp.zone ? h("small", null, " " + sp.zone) : null) : null),
+          h("label", {htmlFor: id, className: "app-ff__label"}, p.label || "Saat"),
+          clear)),
+      sheet);
+  }
   return h("div", {className: "app-timein"},
     h("div", {className: "tp-field app-timein__f"},
       h("div", {className: "app-ff app-ff--time" + (hhmm ? " is-filled" : "")},
         h("input", {id: id, type: "time", className: "app-ff__input body", value: hhmm, step: 300,
           onChange: function(e){ p.onChange(compose(e.target.value, sp.zone || (e.target.value && zones.length ? shown : ""))); }}),
         h("label", {htmlFor: id, className: "app-ff__label"}, p.label || "Saat"),
-        hhmm ? h("button", {type: "button", className: "app-timein__clear", "aria-label": "Saati kaldır", onClick: function(){ p.onChange(""); }}, h(T.Icon, {name: "close", size: 16})) : null)),
-    zones.length > 1 ? h("div", {className: "app-curseg app-timein__zones" + (hhmm ? "" : " is-off"), role: "radiogroup", "aria-label": "Hangi ülkenin saati?"}, zones.map(function(z){
-      return h("button", {key: z[0], type: "button", role: "radio", "aria-checked": shown === z[0] ? "true" : "false", "aria-label": z[1] + " saati", title: z[1], disabled: !hhmm,
-        onClick: function(){ p.onChange(compose(sp.clock, z[0])); }}, z[0]);
-    })) : null);
+        clear)),
+    zoneSeg);
 };
 /* Kayan başlıklı düzende saat: seçim kutusu gibi görünür, dokununca tekerlek altında açılır */
 A.ClockSelect = function(p){
