@@ -1296,3 +1296,5 @@ a{color:var(--foreground-secondary)}
 /* pencere başlığı: kapatma düğmesi başlık satırıyla dikeyde ortalı (üstte adım yazısı varsa onun altındaki başlığa göre) */
 .tp-sheet__head>.tp-iconbtn{margin-top:-5px}
 .tp-sheet__head:has(.tp-sheet__titles>.label:first-child)>.tp-iconbtn{margin-top:17px}
+/* saat alanı: diğerleri gibi, boşken başlık içeride; dolu ya da seçiliyken çerçeveye çıkar */
+.app-ff--time:not(.is-filled):not(:focus-within) .app-ff__input+.app-ff__label{transform:translateY(16px);font-weight:400}

@@ -502,8 +502,8 @@ A.TimeInput = function(p){
       h("div", {className: "app-ff app-ff--time" + (hhmm ? " is-filled" : "")},
         h("input", {id: id, type: "time", className: "app-ff__input body", value: hhmm, step: 300,
           onChange: function(e){ p.onChange(compose(e.target.value, sp.zone || (e.target.value && zones.length ? shown : ""))); }}),
-        h("label", {htmlFor: id, className: "app-ff__label app-ff__label--up"}, p.label || "Saat"),
-        hhmm ? h("button", {type: "button", className: "app-timein__clear", "aria-label": "Saati kaldır", onClick: function(){ p.onChange(""); }}, h(T.Icon, {name: "close", size: 16})) : h("span", {className: "app-timein__ph", "aria-hidden": "true"}, "Saat seç"))),
+        h("label", {htmlFor: id, className: "app-ff__label"}, p.label || "Saat"),
+        hhmm ? h("button", {type: "button", className: "app-timein__clear", "aria-label": "Saati kaldır", onClick: function(){ p.onChange(""); }}, h(T.Icon, {name: "close", size: 16})) : null)),
     zones.length > 1 ? h("div", {className: "app-curseg app-timein__zones" + (hhmm ? "" : " is-off"), role: "radiogroup", "aria-label": "Hangi ülkenin saati?"}, zones.map(function(z){
       return h("button", {key: z[0], type: "button", role: "radio", "aria-checked": shown === z[0] ? "true" : "false", "aria-label": z[1] + " saati", title: z[1], disabled: !hhmm,
         onClick: function(){ p.onChange(compose(sp.clock, z[0])); }}, z[0]);
