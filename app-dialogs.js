@@ -113,7 +113,7 @@ function TransitSheet(p){
   var step = React.useState(p.step || 0), err = React.useState(""), dir = React.useState("forward");
   var flexOk = A.canFlex(v.mode), flex = flexOk && v.flex;
   /* bilet bilgileri katlanır: doluysa açık başlar */
-  var tkOpen = React.useState(!!(it && (it.carrier || it.code || it.seat || it.ticket)));
+  var tkOpen = React.useState(true), moreOpen = React.useState(!!(it && (it.note || it.link)));
   var title = v.title && it && v.title !== (v.origin + " → " + v.dest) ? v.title : ((v.origin || "?") + " → " + (v.dest || "?"));
   if(v.mode === "border" && !v.dest) title = v.origin ? v.origin + " sınırı" : "Sınır geçişi";
   function next(){
@@ -180,18 +180,22 @@ function TransitSheet(p){
             h(T.TextField, {label: v.mode === "plane" ? "Uçuş no" : "Sefer no", value: v.code, placeholder: v.mode === "plane" ? "PC 2846" : "1234", onChange: function(x){ set("code", x); }})),
           h(T.TextField, {label: v.mode === "plane" ? "Koltuk ya da kapı" : "Koltuk ya da peron", value: v.seat, placeholder: v.mode === "plane" ? "14C" : "Peron 7", onChange: function(x){ set("seat", x); }}),
           h(TicketFile, {value: v.ticket, onChange: function(x){ set("ticket", x); }})))),
-      /* 2) harcama: fiyat işaretin altında */
-      h("section", {className: "app-tgroup", "aria-labelledby": "tg-exp"},
-        h("h3", {id: "tg-exp", className: "app-tgroup__h"}, "Harcama"),
+      /* 2) harcama: başlıksız, bilet kartının hemen altında; fiyat işaretin altında */
+      h("div", {className: "app-tgroup app-tgroup--tight"},
         h(T.Checkbox, {label: "Harcamalara ekle", description: "Bilet fiyatı Harcamalar'da Ulaşım kategorisine düşer.", checked: v.addExp, strong: true, onChange: function(x){ set("addExp", x); }}),
         h(A.Expand, {open: v.addExp}, h("div", {className: "app-expwith__field"},
           h(T.MoneyField, {label: "Bilet fiyatı", optional: true, value: v.amount, currency: v.currency, currencies: D.curList(t), hint: "Gidiş-dönüş tek biletse toplamı yaz.", autoFocus: p.step === 2 && !A.isPhone,
             onChange: function(o){ set({amount: o.value, currency: o.currency}); }})))),
-      /* 3) ek bilgiler */
-      h("section", {className: "app-tgroup", "aria-labelledby": "tg-more"},
-        h("h3", {id: "tg-more", className: "app-tgroup__h"}, "Ek bilgiler"),
-        h(T.TextField, {label: "Not", optional: true, multiline: true, rows: 2, value: v.note, placeholder: "Rezervasyon kodu, şoför numarası…", onChange: function(x){ set("note", x); }}),
-        h(T.TextField, {label: "Bağlantı", optional: true, value: v.link, placeholder: "https://", onChange: function(x){ set("link", x); }})));
+      /* 3) ek bilgiler: katlanır */
+      h("div", {className: "app-tkfold app-tkfold--plain" + (moreOpen[0] ? " is-open" : "")},
+        h("button", {type: "button", className: "app-tkfold__head", "aria-expanded": moreOpen[0] ? "true" : "false", "aria-controls": "tk-more", onClick: function(){ moreOpen[1](!moreOpen[0]); }},
+          h("span", {className: "app-tkfold__ic", "aria-hidden": "true"}, h(T.Icon, {name: "edit", size: 18})),
+          h("span", {className: "app-tkfold__title"}, h("span", {className: "app-tkfold__name"}, "Ek bilgiler"),
+            h("span", {className: "body-sm app-ellipsis app-tkfold__sum"}, [v.note && "not", v.link && "bağlantı"].filter(Boolean).join(" ve ").replace(/^./, function(x){ return x.toLocaleUpperCase("tr"); }) + ((v.note || v.link) ? " eklendi" : "Not ve bağlantı"))),
+          h(T.Icon, {name: "chevron-down", size: 20, className: "app-tkfold__chev"})),
+        h(A.Expand, {open: moreOpen[0]}, h("div", {id: "tk-more", className: "app-stack app-tkfold__body"},
+          h(T.TextField, {label: "Not", optional: true, multiline: true, rows: 2, value: v.note, placeholder: "Rezervasyon kodu, şoför numarası…", onChange: function(x){ set("note", x); }}),
+          h(T.TextField, {label: "Bağlantı", optional: true, value: v.link, placeholder: "https://", onChange: function(x){ set("link", x); }})))));
   }
   else {
     var amount = v.addExp ? D.parseAmount(v.amount) : 0;

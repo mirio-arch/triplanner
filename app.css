@@ -1221,3 +1221,11 @@ a{color:var(--foreground-secondary)}
 .app-dlgswap .tp-sheetwrap,.app-dlgswap .tp-sheet,.app-dlgswap .tp-scrim,.app-dlgswap .tp-dialog{animation:none !important}
 .app-dlgswap .tp-sheet__body{animation:tp-enter-fade .2s linear both}
 @media (prefers-reduced-motion:reduce){.app-smoothh{transition:none}}
+/* ayrıntılar: harcama işareti bilet kartına yakın; ek bilgiler sade katlanır kart */
+.app-tsteps{gap:24px}
+.app-tsteps>.app-tkfold:first-child+.app-tgroup--tight{margin-top:-10px}
+.app-tkfold--plain{border-color:var(--border);background:var(--background-raised)}
+.app-tkfold--plain .app-tkfold__head{min-height:60px}
+.app-tkfold--plain .app-tkfold__ic{width:36px;height:36px;border-radius:11px;background:var(--background-sunken);color:var(--foreground-weak)}
+.app-tkfold--plain .app-tkfold__chev{color:var(--foreground-weak)}
+.app-tkfold--plain .app-tkfold__body .tp-input{background:var(--background)}
