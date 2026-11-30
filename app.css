@@ -1367,3 +1367,17 @@ a{color:var(--foreground-secondary)}
 /* telefonda sayfa yana kaymaz: grafik ipuçları gibi kenara taşan öğeler kaydırma alanını genişletmez */
 .app-tphone__list{overflow-x:hidden}
 .app-phonepage{overflow-x:clip}
+/* harcama kartı: gün başlığı küçük; öne çıkan tutar */
+.app-exday__head{display:flex;align-items:baseline;gap:8px;min-width:0;padding:var(--space-3) var(--space-3) var(--space-1)}
+.app-exday__date{flex:none;margin:0;font:600 13px/18px var(--font-sans);color:var(--foreground)}
+.app-exday__place{flex:1;min-width:0;font:400 13px/18px var(--font-sans);color:var(--foreground-weak);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.app-exday__sum{flex:none;font:600 13px/18px var(--font-sans);color:var(--foreground-weak);font-variant-numeric:tabular-nums}
+.app-exrow__title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 15px/20px var(--font-sans);color:var(--foreground)}
+.app-exrow__meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font:400 12px/16px var(--font-sans);color:var(--foreground-weak)}
+.app-exrow__meta .tp-exp__cat{color:var(--foreground-weak)}
+.app-exrow__meta .tp-icon{--tp-duo:currentColor}
+.app-exrow__amt{gap:1px}
+.app-exrow__num{font:700 17px/22px var(--font-sans);letter-spacing:-.01em;color:var(--foreground)}
+.app-exrow__conv{font:400 12px/16px var(--font-sans);color:var(--foreground-weak)}
+.app-bychip{display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 8px 0 2px;border-radius:var(--radius-full);background:var(--background-sunken);color:var(--foreground);font:500 12px/1 var(--font-sans)}
+.app-bychip__dot{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;color:#fff;font:700 9px/1 var(--font-sans)}

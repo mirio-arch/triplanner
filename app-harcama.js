@@ -213,33 +213,56 @@ function removeExpense(t, e){
   var i = t.expenses.indexOf(e); if(i > -1) t.expenses.splice(i, 1);
   A.commit(); A.flash("“" + (e.title || D.EXP_CATS[e.cat]) + "” silindi.", function(){ A.restore(snap); });
 }
-function rowFor(t, e){
+/* Harcama satırı: öne çıkan tutar; altında kategori, saat ve (ortak gezide) ekleyen kişi etiketi */
+function rowFor(t, e, multi){
   var ph = e.photos.map(function(pid){ return photoOf(t, pid); }).filter(Boolean);
-  var src = SRC[e.source];
-  var other = e.by && !A.isMine(e.by) ? (e.byName || "Biri") : "";
-  return h(A.Swipe, {key: e.id, radius: "var(--radius-card)", onAction: function(){ removeExpense(t, e); }}, h(T.ExpenseRow, {title: e.title || D.EXP_CATS[e.cat], category: e.cat, amount: D.fmtMoney(e.amount, e.currency), converted: convText(t, e),
-    time: e.time || undefined, source: src ? src[0] + (other ? ", " + other : "") : (other ? other + " ekledi" : undefined), sourceIcon: src ? src[1] : (other ? "user" : undefined), photoSrc: ph[0] ? D.photoUrl(ph[0].asset) : undefined, photoAlt: ph[0] ? "Harcama fotoğrafı" : undefined, photos: ph.length,
-    highlighted: S.newExp === e.id, actionIcon: "edit", actionLabel: "Düzenle",
-    onClick: function(ev){
-      if(ph.length && ev && ev.target && ev.target.closest && ev.target.closest(".tp-photo")){ A.openViewer(ph.map(function(x){ return D.photoUrl(x.asset); }), 0); return; }
-      edit(e.id); }, onMore: function(){ edit(e.id); }}));
+  var src = SRC[e.source], title = e.title || D.EXP_CATS[e.cat], conv = convText(t, e);
+  var mine = A.isMine(e.by), who = multi || !mine ? A.nameOf(e.by, e.byName) : "";
+  function open(ev){
+    if(ph.length && ev && ev.target && ev.target.closest && ev.target.closest(".tp-photo")){ A.openViewer(ph.map(function(x){ return D.photoUrl(x.asset); }), 0); return; }
+    edit(e.id);
+  }
+  var thumb = ph[0] ? h(T.Photo, {src: D.photoUrl(ph[0].asset), alt: "Harcama fotoğrafı", size: "thumb", count: ph.length})
+    : h("span", {className: "tp-exp__icon"}, h(T.Icon, {name: D.EXP_ICON[e.cat] || "wallet", size: 20}));
+  return h(A.Swipe, {key: e.id, radius: "var(--radius-card)", onAction: function(){ removeExpense(t, e); }},
+    h("div", {className: "tp-exp tp-exp--action app-exrow" + (S.newExp === e.id ? " is-new" : ""), role: "button", tabIndex: 0,
+        "aria-label": title + ", " + D.fmtMoney(e.amount, e.currency) + (who ? ", " + (mine ? "sen ekledin" : who + " ekledi") : "") + ". Düzenle",
+        onClick: open, onKeyDown: function(ev){ if(ev.target === ev.currentTarget && (ev.key === "Enter" || ev.key === " ")){ ev.preventDefault(); edit(e.id); } }},
+      thumb,
+      h("span", {className: "tp-exp__main"},
+        h("span", {className: "app-exrow__title"}, title),
+        h("span", {className: "app-exrow__meta"},
+          h("span", {className: "tp-exp__cat"}, h("span", {className: "tp-exp__swatch", style: {background: "var(--chart-" + e.cat + ")"}, "aria-hidden": "true"}), D.EXP_CATS[e.cat]),
+          e.time ? h("span", null, e.time) : null,
+          src ? h("span", {className: "tp-exp__src"}, h(T.Icon, {name: src[1], size: 13}), src[0]) : null,
+          who ? h("span", {className: "app-bychip" + (mine ? " is-me" : ""), "aria-hidden": "true"},
+            h("span", {className: "app-bychip__dot", style: {background: "var(--category-" + (mine ? "teal" : A.personColor(e.by)) + "-strong)"}}, (who || "?").slice(0, 1).toLocaleUpperCase("tr")),
+            who) : null)),
+      h("span", {className: "tp-exp__amt app-exrow__amt"},
+        h("span", {className: "app-exrow__num"}, D.fmtMoney(e.amount, e.currency)),
+        conv ? h("span", {className: "app-exrow__conv"}, conv) : null),
+      A.isPhone ? null : h(T.IconButton, {icon: "edit", label: "Düzenle: " + title, size: "sm", onClick: function(ev){ if(ev && ev.stopPropagation) ev.stopPropagation(); edit(e.id); }})));
 }
 function edit(id){ if(A.isPhone){ S.dialog = {kind: "expense", id: id}; } else { S.expEdit = id; S.expOpen = false; } S.newExp = null; A.render(); }
 
 function ExpenseList(p){
   var t = p.t, st = p.st;
   var days = sortedDays(t, st);
+  /* ortak gezide (başkası da ekliyorsa) her harcamada ekleyen kişi görünür */
+  var multi = t.expenses.some(function(e){ return e.by && !A.isMine(e.by); }) || (t.activity || []).some(function(a){ return a.by && !A.isMine(a.by); });
   if(!st.list.length) return h("div", {className: "app-card"}, h(T.EmptyState, {illustration: "documents", size: "sm", headingLevel: 3, title: p.emptyTitle || "Henüz harcama yok",
     text: p.emptyText || (A.isPhone ? "Yemek, bilet, müze girişi: ne harcadıysan sağ alttaki Harcama düğmesiyle ekle. Ulaşım’da bilet fiyatı girersen kendiliğinden buraya düşer." : "Yemek, bilet, müze girişi: ne harcadıysan sağdaki karttan ekle. Ulaşım’da bilet fiyatı girersen kendiliğinden buraya düşer.")}));
   return h("div", {className: "app-stack app-stack--lg"}, days.map(function(id){
     var items = st.list.filter(function(e){ return e.day === id; }).sort(function(a, b){ return (b.time || "").localeCompare(a.time || ""); });
     var sum = items.reduce(function(a, e){ var v = eTL(t, e); return a + (v || 0); }, 0);
     var d = A.dayById(t, id);
-    return h("section", {key: id, className: "app-card app-card--list", "aria-labelledby": "ex-" + id},
-      h("div", {className: "app-listhead"}, h("h3", {id: "ex-" + id, className: "body-strong", style:{flex:1, minWidth:0, margin:0}}, A.dayLabel(t, id, true),
-        d ? h("span", {className: "body app-muted"}, ", " + A.dayTitle(t, d)) : h("span", {className: "body app-muted"}, ", rezervasyon ve belgeler")),
-        h("span", {className: "body-sm-strong", style:{fontVariantNumeric:"tabular-nums"}}, D.fmtMoney(Math.round(sum), "TL"))),
-      items.map(function(e){ return rowFor(t, e); }));
+    /* gün başlığı küçük; gün toplamı yalnız birden çok harcama varsa (tek harcamada tutar zaten satırda) */
+    return h("section", {key: id, className: "app-card app-card--list app-exday", "aria-labelledby": "ex-" + id},
+      h("div", {className: "app-exday__head"},
+        h("h3", {id: "ex-" + id, className: "app-exday__date"}, A.dayLabel(t, id, true)),
+        h("span", {className: "app-exday__place"}, d ? A.dayTitle(t, d) : "Rezervasyon ve belgeler"),
+        items.length > 1 ? h("span", {className: "app-exday__sum"}, D.fmtMoney(Math.round(sum), "TL")) : null),
+      items.map(function(e){ return rowFor(t, e, multi); }));
   }));
 }
 
