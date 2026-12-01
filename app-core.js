@@ -1069,7 +1069,6 @@ function Sidebar(){
     /* ad ve düğmeler üst satırda, tarih alt satırda tam genişlikte */
     h("div", {className: "app-side__trip app-side__trip--grid"},
       h("div", {className: "heading app-side__name", title: t.name}, t.name),
-      h(A.ActivityButton, {size: 18}),
       h(T.IconButton, {icon: "settings", label: "Gezi ayarları", size: "sm", onClick: function(){ S.dialog = {kind: "trip-settings"}; A.render(); }}),
       h("div", {className: "body-sm app-weak app-side__dates"}, A.shortRange(t) + ", " + t.days.length + " gün")),
     h("div", {className: "app-side__nav"}, PAGES.map(function(p){
@@ -1134,7 +1133,10 @@ function Root(){
   }
   return h("div", {"data-theme": A.dark ? "dark" : "light", className: "app-root"},
     h("div", {className: "tp-shell app-desk"}, h(Rail), h(Sidebar),
-      h("main", {className: "tp-shellcard app-main"}, content)), overlay, toast);
+      h("main", {className: "tp-shellcard app-main"}, content)),
+    /* sohbet: sağ altta yüzen düğme; panel de sağdan açılır */
+    S.dialog && S.dialog.kind === "activity" ? null : h(A.ActivityButton, {fab: true, size: 24}),
+    overlay, toast);
 }
 A.Root = Root;
 

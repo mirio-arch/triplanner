@@ -33,7 +33,7 @@ A.ActivityButton = function(p){
   React.useEffect(function(){ if(t && c) c.watch(t.id); }, [t && t.id, !!c]);
   if(!t || A.offTrip()) return null;
   var n = A.unseen(t);
-  return h("button", {type: "button", className: "app-actbtn" + (p.onShell ? " is-shell" : ""), "aria-label": (c ? "Sohbet" : "Son hareketler") + (n ? ", " + n + " yeni" : ""), title: c ? "Sohbet" : "Son hareketler",
+  return h("button", {type: "button", className: "app-actbtn" + (p.onShell ? " is-shell" : "") + (p.fab ? " app-chatfab" : ""), "aria-label": (c ? "Sohbet" : "Son hareketler") + (n ? ", " + n + " yeni" : ""), title: c ? "Sohbet" : "Son hareketler",
       onClick: function(){ A.openChat(); }},
     c ? h(ChatIcon, {size: p.size || 22}) : h(T.Icon, {name: "bell", size: p.size || 22}), n ? h("span", {className: "app-actbtn__n"}, n > 9 ? "9+" : n) : null);
 };
