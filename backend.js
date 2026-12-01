@@ -396,6 +396,30 @@ B.push = {
   }
 };
 
+/* ---------- Ana ekran widget'ı (iPhone, Scriptable) ----------
+   Kişiye özel okuma anahtarı oluşturulur; betik yalnız yaklaşan geziyi ve sıradaki ulaşımı okur. */
+var LS_WTOK = "triplanner-widget-tok";
+function wcall(name){
+  return sb.rpc(name).then(function(r){
+    if(r.error){ var e = new Error(r.error.message || "hata"); e.missing = r.error.code === "PGRST202" || /could not find the function|does not exist/i.test(r.error.message || ""); throw e; }
+    return r.data;
+  });
+}
+B.widget = {
+  available: function(){ return !!(sb && B.session); },
+  info: function(){ return wcall("widget_token_info"); },
+  savedToken: function(){ try{ return localStorage.getItem(LS_WTOK) || ""; }catch(e){ return ""; } },
+  create: function(){ return wcall("widget_token_new").then(function(tok){ try{ localStorage.setItem(LS_WTOK, tok); }catch(e){} return tok; }); },
+  revoke: function(){ return wcall("widget_token_revoke").then(function(){ try{ localStorage.removeItem(LS_WTOK); }catch(e){} }); },
+  /* betik şablonu sitenin kendisinden; adres, açık anahtar ve kişinin anahtarı yerleştirilir */
+  script: function(tok){
+    var app = new URL("./", location.href).href.split("#")[0];
+    return fetch("widget-betik.js?v=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.ok ? r.text() : Promise.reject(new Error("betik")); }).then(function(s){
+      return s.replace("__URL__", String(cfg.supabaseUrl || "").replace(/\/$/, "")).replace("__KEY__", cfg.supabaseKey || "").replace("__TOKEN__", tok).replace("__APP__", app);
+    });
+  }
+};
+
 /* uygulamaya girince bir kez "Bildirimleri aç" penceresi (izin sorulmadıysa; "Şimdi değil" 7 gün susturur) */
 var LS_PUSHASK = "triplanner-pushask";
 B.maybeAskPush = function(){

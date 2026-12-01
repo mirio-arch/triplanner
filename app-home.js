@@ -377,6 +377,7 @@ function ProfilePage(){
         return h("button", {key: o[1], type: "button", role: "radio", "aria-checked": theme === o[0] ? "true" : "false", onClick: function(){ A.setTheme(o[0]); }}, h(T.Icon, {name: o[2], size: 16}), h("span", null, o[1]));
       }))),
     h(NotifSection),
+    h(WidgetSection),
     B && B.session ? h("section", {className: "app-psec", "aria-labelledby": "ps-backup"},
       h("h2", {id: "ps-backup", className: "label app-muted"}, "Yedek"),
       h("div", {className: "app-plist"},
@@ -426,6 +427,65 @@ function NotifSection(){
         h("span", {className: "tp-switch", "aria-hidden": "true"}, h("span", {className: "tp-switch__thumb"})))),
     h("p", {className: "body-sm app-muted", style: {margin: 0}}, desc),
     err[0] ? h("p", {className: "body-sm tp-field__error", role: "alert", style: {margin: 0}}, err[0]) : null);
+}
+/* Ana ekran widget'ı: kişiye özel okuma bağlantısı ve Scriptable betiği */
+var SCRIPTABLE = "https://apps.apple.com/app/scriptable/id1405459188";
+function WidgetSection(){
+  var B = window.TPB, ok = !!(B && B.widget && B.widget.available());
+  var st = React.useState("load"), info = React.useState(null), tok = React.useState(""), code = React.useState(""), copied = React.useState(false), err = React.useState(""), ask = React.useState(false);
+  function fail(e){ if(e && e.missing){ st[1]("missing"); return; } err[1]("Bağlantı kurulamadı. Biraz sonra tekrar dene."); st[1](info[0] ? "on" : "off"); }
+  /* betik önceden hazırlanır: iPhone'da kopyalama dokunuşun içinde yapılmalı */
+  function prep(k){ tok[1](k); code[1](""); copied[1](false); if(k) B.widget.script(k).then(function(s){ code[1](s); }, function(){ err[1]("Betik hazırlanamadı. Sayfayı yenileyip tekrar dene."); }); }
+  React.useEffect(function(){
+    if(!ok) return;
+    B.widget.info().then(function(i){ info[1](i); st[1](i ? "on" : "off"); if(i) prep(B.widget.savedToken()); }, fail);
+  }, [ok]);
+  if(!ok) return null;
+  function setup(){
+    if(st[0] === "busy") return;
+    err[1](""); st[1]("busy");
+    B.widget.create().then(function(k){ info[1]({created_at: new Date().toISOString()}); st[1]("on"); prep(k); }, fail);
+  }
+  function copy(){
+    var s = code[0]; if(!s) return;
+    function done(){ copied[1](true); if(A.haptic) A.haptic(); A.flash("Betik kopyalandı."); }
+    function fallback(){ var ta = document.createElement("textarea"); ta.value = s; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;left:-9999px"; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ err[1]("Kopyalanamadı."); } document.body.removeChild(ta); }
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(s).then(done, fallback); else fallback();
+  }
+  function revoke(){
+    ask[1](false); st[1]("busy");
+    B.widget.revoke().then(function(){ info[1](null); prep(""); st[1]("off"); A.flash("Widget bağlantısı kaldırıldı."); }, fail);
+  }
+  var head = h("h2", {id: "ps-widget", className: "label app-muted"}, "Ana ekran widget'ı");
+  var about = "iPhone ana ekranında yaklaşan gezin, tarihleri ve sıradaki ulaşımın (örneğin İstanbul → Rize uçağı) görünür. Ücretsiz Scriptable uygulamasıyla çalışır.";
+  if(st[0] === "missing") return h("section", {className: "app-psec", "aria-labelledby": "ps-widget"}, head,
+    h("p", {className: "body-sm app-muted", style: {margin: 0}}, "Widget henüz kurulmadı: Supabase'te widget.sql dosyasını bir kez çalıştırman gerekiyor."));
+  if(st[0] !== "on") return h("section", {className: "app-psec", "aria-labelledby": "ps-widget"}, head,
+    h("div", {className: "app-plist"},
+      h("button", {type: "button", className: "app-prow2", disabled: st[0] === "load" || st[0] === "busy", onClick: setup},
+        h(T.Icon, {name: "plane", size: 18}), h("span", {style: {flex: 1, minWidth: 0}}, st[0] === "busy" ? "Hazırlanıyor…" : "Widget'ı kur"), h(T.Icon, {name: "chevron-right", size: 16}))),
+    h("p", {className: "body-sm app-muted", style: {margin: 0}}, about),
+    err[0] ? h("p", {className: "body-sm tp-field__error", role: "alert", style: {margin: 0}}, err[0]) : null);
+  var i = info[0] || {}, has = !!tok[0];
+  function step(n, title, body, action){
+    return h("li", {className: "app-wstep"}, h("span", {className: "app-wstep__n", "aria-hidden": "true"}, n),
+      h("div", {className: "app-wstep__body"}, h("span", {className: "app-wstep__t"}, title), body ? h("span", {className: "app-wstep__d"}, body) : null, action || null));
+  }
+  return h("section", {className: "app-psec", "aria-labelledby": "ps-widget"}, head,
+    h("ol", {className: "app-wsteps"},
+      step(1, "Scriptable'ı indir", "App Store'da ücretsiz.", h(T.Button, {variant: "outline", size: "sm", icon: "external", onClick: function(){ window.open(SCRIPTABLE, "_blank", "noopener"); }}, "App Store'da aç")),
+      step(2, has ? "Betiği kopyala" : "Yeni betik oluştur",
+        has ? "Sana özel bağlantı betiğin içinde." : "Bu cihazda kayıtlı betik yok. Yenisi eskisinin yerini alır; eski widget çalışmayı bırakır.",
+        has ? h(T.Button, {variant: copied[0] ? "outline" : "primary", size: "sm", icon: copied[0] ? "check" : "copy", disabled: !code[0], onClick: copy}, copied[0] ? "Kopyalandı" : (code[0] ? "Betiği kopyala" : "Hazırlanıyor…"))
+          : h(T.Button, {variant: "primary", size: "sm", icon: "plus", disabled: st[0] === "busy", onClick: setup}, "Yeni betik oluştur")),
+      step(3, "Scriptable'a yapıştır", "Sağ üstteki + ile yeni betik aç, yapıştır ve adını Triplanner yap."),
+      step(4, "Ana ekrana ekle", "Ana ekranda boş bir yere uzun bas, + ile Scriptable'ı seç ve orta boyu ekle. Sonra widget'a uzun bas: Widget'ı Düzenle, Script: Triplanner.")),
+    h("p", {className: "body-sm app-muted", style: {margin: 0}}, i.used_at ? "Bağlı. Widget en son " + A.ago(i.used_at) + " güncellendi." : "Bağlantı hazır. Widget eklenince burada son güncelleme görünür."),
+    h("div", {className: "app-plist"},
+      h("button", {type: "button", className: "app-prow2 is-danger", onClick: function(){ ask[1](true); }},
+        h(T.Icon, {name: "trash", size: 18}), h("span", {style: {flex: 1, minWidth: 0}}, "Bağlantıyı kaldır"))),
+    err[0] ? h("p", {className: "body-sm tp-field__error", role: "alert", style: {margin: 0}}, err[0]) : null,
+    ask[0] ? h(A.Confirm, {title: "Widget bağlantısı kaldırılsın mı?", text: "Ana ekrandaki widget artık gezini gösteremez. İstediğin zaman yeniden kurabilirsin.", yes: "Kaldır", onYes: revoke, onNo: function(){ ask[1](false); }}) : null);
 }
 A.ProfilePage = ProfilePage;
 A.homeSubmenu = function(){

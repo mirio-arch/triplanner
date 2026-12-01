@@ -1401,3 +1401,12 @@ a{color:var(--foreground-secondary)}
 /* masaüstü: logo gezi adıyla aynı hizadan başlar */
 .app-rail{padding-top:var(--space-6)}
 .app-side__trip--grid .app-side__name{align-self:start}
+/* profil: widget kurulum adımları */
+.app-wsteps{list-style:none;margin:0;padding:6px 16px;border-radius:var(--radius-tile);background:var(--background-raised);border:1px solid var(--border-weak);display:flex;flex-direction:column}
+.app-wstep{display:flex;gap:12px;padding:12px 0}
+.app-wstep+.app-wstep{border-top:1px solid var(--border-weak)}
+.app-wstep__n{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--background-primary-weak);color:var(--foreground-primary);font:700 12px/1 var(--font-sans);margin-top:1px}
+.app-wstep__body{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px}
+.app-wstep__t{font:600 15px/20px var(--font-sans);color:var(--foreground)}
+.app-wstep__d{font:400 13px/18px var(--font-sans);color:var(--foreground-weak)}
+.app-wstep__body>.tp-btn{margin-top:8px}
