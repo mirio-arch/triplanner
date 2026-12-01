@@ -55,6 +55,20 @@ async function load(){
   }
 }
 
+/* gezinin uygulamadaki çizimi (ya da kapak fotoğrafı): uygulama çizip depoya koyar */
+async function cover(d, fam){
+  if(!d.trip || !d.trip.cover || String(fam).indexOf("accessory") === 0) return null;
+  const v = fam === "medium" ? "m" : "s";
+  const fm = FileManager.local(), path = fm.joinPath(fm.documentsDirectory(), "triplanner-kapak-" + d.trip.id + "-" + v + ".jpg");
+  try{
+    const r = new Request(API.replace(/\/rest\/v1\/rpc\/widget_data$/, "") + "/storage/v1/object/public/widget/" + d.trip.cover + "-" + v + ".jpg?t=" + Math.floor(Date.now() / 600000));
+    r.timeoutInterval = 10;
+    const img = await r.loadImage();
+    if(r.response && r.response.statusCode === 200 && img){ fm.writeImage(path, img); return img; }
+  }catch(e){}
+  return fm.fileExists(path) ? fm.readImage(path) : null;
+}
+
 function text(st, s, font, color, lines){ const t = st.addText(s); t.font = font; t.textColor = color; t.lineLimit = lines || 1; t.minimumScaleFactor = 0.75; return t; }
 function icon(st, name, size, color){
   const sym = SFSymbol.named(name) || SFSymbol.named("arrow.right");
@@ -146,7 +160,7 @@ function build(d, fam){
     return w;
   }
 
-  background(w);
+  if(d.img) w.backgroundImage = d.img; else background(w);
   const small = fam === "small";
   w.setPadding(small ? 14 : 16, small ? 14 : 16, small ? 14 : 14, small ? 14 : 16);
 
@@ -173,7 +187,7 @@ function build(d, fam){
     w.addSpacer(2);
     text(w, (n.time ? n.time + ", " : "") + when(n), Font.systemFont(11), SOFT);
   } else {
-    const card = w.addStack(); card.layoutVertically(); card.backgroundColor = new Color("#ffffff", 0.11); card.cornerRadius = 14; card.setPadding(9, 11, 9, 11);
+    const card = w.addStack(); card.layoutVertically(); card.backgroundColor = d.img ? new Color("#0b1030", 0.48) : new Color("#ffffff", 0.11); card.cornerRadius = 14; card.setPadding(9, 11, 9, 11);
     const r1 = card.addStack(); r1.layoutHorizontally(); r1.centerAlignContent(); r1.spacing = 7;
     icon(r1, ICON[n.mode] || "arrow.right", 13, CYAN);
     text(r1, route(n), Font.semiboldSystemFont(14), WHITE);
@@ -190,4 +204,5 @@ function build(d, fam){
 
 const data = await load();
 const fam = config.widgetFamily || "medium";
+data.img = await cover(data, fam);
 return build(data, fam);

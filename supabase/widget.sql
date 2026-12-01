@@ -40,6 +40,29 @@ language sql stable security definer set search_path = public as $$
   from public.widget_tokens where user_id = auth.uid();
 $$;
 
+-- Kapak görselleri: uygulama gezinin çizimini (ya da kapak fotoğrafını) çizip buraya koyar, widget arka plan yapar.
+-- Klasör adı kişinin anahtarından türetilir (anahtarın kendisi adreste görünmez); yalnız sahibi yazabilir.
+create or replace function public.widget_folder(tok text) returns text
+language sql immutable as $$ select left(encode(sha256(convert_to(tok, 'UTF8')), 'hex'), 32) $$;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('widget', 'widget', true, 1048576, array['image/jpeg', 'image/png'])
+on conflict (id) do update set public = true, file_size_limit = 1048576, allowed_mime_types = array['image/jpeg', 'image/png'];
+
+drop policy if exists "widget kapak oku" on storage.objects;
+drop policy if exists "widget kapak ekle" on storage.objects;
+drop policy if exists "widget kapak guncelle" on storage.objects;
+drop policy if exists "widget kapak sil" on storage.objects;
+create policy "widget kapak oku" on storage.objects for select to authenticated
+  using (bucket_id = 'widget' and (storage.foldername(name))[1] in (select public.widget_folder(token) from public.widget_tokens where user_id = auth.uid()));
+create policy "widget kapak ekle" on storage.objects for insert to authenticated
+  with check (bucket_id = 'widget' and (storage.foldername(name))[1] in (select public.widget_folder(token) from public.widget_tokens where user_id = auth.uid()));
+create policy "widget kapak guncelle" on storage.objects for update to authenticated
+  using (bucket_id = 'widget' and (storage.foldername(name))[1] in (select public.widget_folder(token) from public.widget_tokens where user_id = auth.uid()))
+  with check (bucket_id = 'widget' and (storage.foldername(name))[1] in (select public.widget_folder(token) from public.widget_tokens where user_id = auth.uid()));
+create policy "widget kapak sil" on storage.objects for delete to authenticated
+  using (bucket_id = 'widget' and (storage.foldername(name))[1] in (select public.widget_folder(token) from public.widget_tokens where user_id = auth.uid()));
+
 -- Widget'ın okuduğu tek şey
 create or replace function public.widget_data(tok text) returns jsonb
 language plpgsql security definer set search_path = public as $$
@@ -95,6 +118,7 @@ begin
 
   return jsonb_build_object('trip', jsonb_build_object(
       'id', t.id, 'name', coalesce(nullif(t.data ->> 'name', ''), 'Gezi'),
+      'cover', public.widget_folder(tok) || '/' || t.id,
       'start', t.data ->> 'start', 'end', t.data ->> 'end',
       'days', case when jsonb_typeof(t.data -> 'days') = 'array' then jsonb_array_length(t.data -> 'days') else 0 end),
     'next', nxt, 'today', today);

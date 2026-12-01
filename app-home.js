@@ -129,6 +129,18 @@ A.TripCover = function(p){
       : (t.geo === "georgia" ? h(GeorgiaArt) : h(GenericArt, {t: t})), p.children);
 };
 
+/* widget için: gezinin çizimi SVG metni olarak, kapak fotoğrafının adresi (seçildiyse) */
+A.coverArtMarkup = function(t){
+  if(!window.ReactDOM || !ReactDOM.createRoot || !ReactDOM.flushSync) return "";
+  var div = document.createElement("div"), root = ReactDOM.createRoot(div);
+  ReactDOM.flushSync(function(){ root.render(t.geo === "georgia" ? h(GeorgiaArt) : h(GenericArt, {t: t})); });
+  var s = div.innerHTML; root.unmount(); return s;
+};
+A.coverPhotoUrl = function(t){
+  var ph = t.cover ? (t.photos || []).filter(function(x){ return x.id === t.cover; })[0] : null;
+  return ph ? D.photoUrl(ph.asset) : "";
+};
+
 function lastAct(t){ return (t.activity || []).find(function(a){ return !A.isMine(a.by); }) || null; }
 function TripCard(p){
   var t = p.t, st = tripState(t), total = t.checklist.length, done = t.checklist.filter(function(c){ return c.done; }).length, pct = total ? Math.round(done / total * 100) : 0;

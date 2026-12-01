@@ -123,6 +123,7 @@ function makeDb(){
       subs.forEach(function(s){ s({metadata: {fromCache: false}, docs: docs}); });
       if(first){ var a = A(); if(a && a.route) a.route(); }
       rerender();
+      clearTimeout(B._wcov); B._wcov = setTimeout(function(){ if(B.widget) B.widget.syncCover(false); }, 2500);
       if(B.joinedTrip) openJoined();
       if(B.openChatFor) openChatTarget();
       if(first) setTimeout(function(){ if(!B.joinedTrip && !B.openChatFor) B.maybeAskPush(); }, 1500);
@@ -397,8 +398,42 @@ B.push = {
 };
 
 /* ---------- Ana ekran widget'ı (iPhone, Scriptable) ----------
+   Kapak: yaklaşan gezinin çizimi (ya da kapak fotoğrafı) bu cihazda çizilir, widget deposuna konur; widget arka plan yapar.
    Kişiye özel okuma anahtarı oluşturulur; betik yalnız yaklaşan geziyi ve sıradaki ulaşımı okur. */
-var LS_WTOK = "triplanner-widget-tok";
+var LS_WTOK = "triplanner-widget-tok", LS_WCOV = "triplanner-widget-cover", COVER_V = 1;
+function hex(buf){ return Array.prototype.map.call(new Uint8Array(buf), function(b){ return ("0" + b.toString(16)).slice(-2); }).join(""); }
+function upcomingTrip(){
+  var a = A(); if(!a) return null;
+  var today = a.todayISO ? a.todayISO() : new Date().toISOString().slice(0, 10), best = null;
+  (a.S.app.order || []).forEach(function(id){ var t = a.S.app.trips[id]; if(t && t.end >= today && (!best || t.start < best.start)) best = t; });
+  return best;
+}
+function loadImg(src, cors){
+  return new Promise(function(res, rej){ var im = new Image(); if(cors) im.crossOrigin = "anonymous"; im.onload = function(){ res(im); }; im.onerror = rej; im.src = src; });
+}
+/* iki boy: geniş (orta widget) ve kare (küçük ve büyük widget); yazı okunsun diye koyu geçiş */
+function coverBlob(t, W, H, wide){
+  var a = A(), photo = a.coverPhotoUrl ? a.coverPhotoUrl(t) : "";
+  var svg = a.coverArtMarkup ? a.coverArtMarkup(t) : "";
+  if(!photo && !svg) return Promise.reject(new Error("kapak"));
+  svg = svg.replace(/^<svg/, '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '"');
+  /* karede çizimin sağ tarafı (kule, dönme dolap, uçak) görünsün */
+  if(!wide) svg = svg.replace('preserveAspectRatio="xMidYMid slice"', 'preserveAspectRatio="xMaxYMid slice"');
+  var art = function(){ return loadImg("data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg), false); };
+  return (photo ? loadImg(photo, true).catch(art) : art()).then(function(im){
+    var cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+    var g = cv.getContext("2d"), iw = im.naturalWidth || W, ih = im.naturalHeight || H, s = Math.max(W / iw, H / ih);
+    g.drawImage(im, (W - iw * s) / 2, (H - ih * s) / 2, iw * s, ih * s);
+    var l = wide ? g.createLinearGradient(0, 0, W, 0) : g.createLinearGradient(0, 0, 0, H);
+    if(wide){ l.addColorStop(0, "rgba(8,12,36,.62)"); l.addColorStop(.55, "rgba(8,12,36,.22)"); l.addColorStop(1, "rgba(8,12,36,.05)"); }
+    else { l.addColorStop(0, "rgba(8,12,36,.5)"); l.addColorStop(.45, "rgba(8,12,36,.12)"); l.addColorStop(1, "rgba(8,12,36,.6)"); }
+    g.fillStyle = l; g.fillRect(0, 0, W, H);
+    var b = g.createLinearGradient(0, H * .45, 0, H); b.addColorStop(0, "rgba(8,12,36,0)"); b.addColorStop(1, "rgba(8,12,36,.55)");
+    g.fillStyle = b; g.fillRect(0, 0, W, H);
+    return new Promise(function(res, rej){ cv.toBlob(function(x){ x ? res(x) : rej(new Error("kapak")); }, "image/jpeg", .86); });
+  });
+}
+var covBusy = false;
 function wcall(name){
   return sb.rpc(name).then(function(r){
     if(r.error){ var e = new Error(r.error.message || "hata"); e.missing = r.error.code === "PGRST202" || /could not find the function|does not exist/i.test(r.error.message || ""); throw e; }
@@ -409,8 +444,24 @@ B.widget = {
   available: function(){ return !!(sb && B.session); },
   info: function(){ return wcall("widget_token_info"); },
   savedToken: function(){ try{ return localStorage.getItem(LS_WTOK) || ""; }catch(e){ return ""; } },
-  create: function(){ return wcall("widget_token_new").then(function(tok){ try{ localStorage.setItem(LS_WTOK, tok); }catch(e){} return tok; }); },
-  revoke: function(){ return wcall("widget_token_revoke").then(function(){ try{ localStorage.removeItem(LS_WTOK); }catch(e){} }); },
+  create: function(){ return wcall("widget_token_new").then(function(tok){ try{ localStorage.setItem(LS_WTOK, tok); localStorage.removeItem(LS_WCOV); }catch(e){} setTimeout(function(){ B.widget.syncCover(true); }, 300); return tok; }); },
+  revoke: function(){ return wcall("widget_token_revoke").then(function(){ try{ localStorage.removeItem(LS_WTOK); localStorage.removeItem(LS_WCOV); }catch(e){} }); },
+  /* yaklaşan gezinin kapağı değiştiyse yeniden çizilip konur (bu cihazda widget kurulduysa) */
+  syncCover: function(force){
+    var tok = B.widget.savedToken(), t = upcomingTrip();
+    if(!sb || !B.session || !tok || !t || covBusy) return Promise.resolve(false);
+    var a = A(), sig = [COVER_V, tok.slice(0, 8), t.id, t.geo || "", t.color, t.cover || "", t.cover && a.coverPhotoUrl && a.coverPhotoUrl(t) ? 1 : 0].join("|");
+    var last = ""; try{ last = localStorage.getItem(LS_WCOV) || ""; }catch(e){}
+    if(!force && last === sig) return Promise.resolve(false);
+    covBusy = true;
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(tok)).then(function(d){
+      var dir = hex(d).slice(0, 32) + "/" + t.id, up = function(name, blob){
+        return sb.storage.from("widget").upload(dir + "-" + name + ".jpg", blob, {upsert: true, contentType: "image/jpeg", cacheControl: "300"}).then(function(r){ if(r.error) throw r.error; });
+      };
+      return coverBlob(t, 1032, 484, true).then(function(m){ return up("m", m); })
+        .then(function(){ return coverBlob(t, 600, 600, false); }).then(function(s){ return up("s", s); });
+    }).then(function(){ try{ localStorage.setItem(LS_WCOV, sig); }catch(e){} covBusy = false; return true; }, function(){ covBusy = false; return false; });
+  },
   /* betik şablonu sitenin kendisinden; adres, açık anahtar ve kişinin anahtarı yerleştirilir */
   script: function(tok){
     var app = new URL("./", location.href).href.split("#")[0];
