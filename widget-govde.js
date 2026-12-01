@@ -119,16 +119,30 @@ function build(d, fam){
     return w;
   }
   if(fam === "accessoryRectangular"){
-    w.setPadding(2, 0, 2, 0);
-    const r1 = w.addStack(); r1.layoutHorizontally(); r1.centerAlignContent(); r1.spacing = 4;
-    icon(r1, dayDiff(t.start) <= 0 ? "mappin.and.ellipse" : "suitcase.fill", 11, WHITE);
-    text(r1, t.name, Font.boldSystemFont(14), WHITE);
-    text(w, tripCount(t) + (dayDiff(t.start) > 0 ? ", " + fmtDay(t.start) : ""), Font.mediumSystemFont(12), WHITE);
+    /* solda büyük geri sayım, sağda gezi adı ve sıradaki yolculuk; arkada sistemin yarı saydam zemini */
+    w.addAccessoryWidgetBackground = true;
+    w.setPadding(6, 10, 6, 10);
+    const s = dayDiff(t.start), soonN = n && n.at && new Date(n.at) - new Date() < 24 * 3600000;
+    let big, unit;
+    if(soonN){ big = n.time || "Bugün"; unit = dayDiff(n.date) <= 0 ? "bugün" : "yarın"; }
+    else if(s > 0){ big = String(s); unit = s === 1 ? "gün, yarın" : "gün kaldı"; }
+    else { big = String(1 - s) + "."; unit = "gün"; }
+    const row = w.addStack(); row.layoutHorizontally(); row.centerAlignContent(); row.spacing = 10;
+    const left = row.addStack(); left.layoutVertically();
+    const tb = text(left, big, Font.boldRoundedSystemFont(big.length > 3 ? 24 : 34), WHITE); tb.minimumScaleFactor = 0.6;
+    text(left, unit, Font.semiboldRoundedSystemFont(11), WHITE);
+    const right = row.addStack(); right.layoutVertically(); right.spacing = 2;
+    text(right, t.name, Font.boldSystemFont(15), WHITE);
     if(n){
-      const r3 = w.addStack(); r3.layoutHorizontally(); r3.centerAlignContent(); r3.spacing = 4;
-      icon(r3, ICON[n.mode] || "arrow.right", 10, WHITE);
-      text(r3, route(n, true) + ", " + (n.at && new Date(n.at) - new Date() < 24 * 3600000 ? when(n) : fmtDay(n.date) + (n.time ? " " + n.time : "")), Font.systemFont(12), WHITE);
+      const r = right.addStack(); r.layoutHorizontally(); r.centerAlignContent(); r.spacing = 4;
+      icon(r, ICON[n.mode] || "arrow.right", 11, WHITE);
+      text(r, route(n, true), Font.semiboldSystemFont(13), WHITE);
+      if(!soonN) text(right, fmtDay(n.date) + (n.time ? " " + n.time : ""), Font.mediumSystemFont(12), WHITE);
+      else text(right, when(n), Font.mediumSystemFont(12), WHITE);
+    } else {
+      text(right, fmtRange(t.start, t.end), Font.mediumSystemFont(12), WHITE);
     }
+    row.addSpacer();
     return w;
   }
 
