@@ -431,7 +431,7 @@ function NotifSection(){
       if(!(e && e.code === "default")) err[1](e && /key/.test(e.message || "") ? "Bildirim sunucusu henüz kurulmamış." : "Bildirimler açılamadı. Biraz sonra tekrar dene.");
     });
   }
-  var desc = {install: "iPhone'da bildirim almak için uygulamayı ana ekrana ekle ve oradan aç.", unsupported: "Bu tarayıcı bildirimleri desteklemiyor.",
+  var desc = {install: "iPhone'da bildirim almak için uygulamayı ana ekrana ekle ve oradan aç.", unsupported: B.native ? "Uygulama bildirimleri bir sonraki sürümde geliyor." : "Bu tarayıcı bildirimleri desteklemiyor.",
     denied: "Bildirimlere izin verilmemiş. iPhone'da Ayarlar > Bildirimler > Triplanner'dan açabilirsin."}[st[0]]
     || "Sohbette yeni mesaj, biri harcama ya da plan ekleyince; uçuştan 3 saat, diğer yolculuklardan ve hatırlatma istediğin planlardan 1 saat önce.";
   return h("section", {className: "app-psec", "aria-labelledby": "ps-notif"},
@@ -456,6 +456,15 @@ function WidgetSection(){
     B.widget.info().then(function(i){ info[1](i); st[1](i ? "on" : "off"); if(i) prep(B.widget.savedToken()); }, fail);
   }, [ok]);
   if(!ok) return null;
+  /* iPhone uygulamasında widget kendiliğinden bağlı: yalnız nasıl ekleneceği */
+  if(B.native) return h("section", {className: "app-psec", "aria-labelledby": "ps-widget"},
+    h("h2", {id: "ps-widget", className: "label app-muted"}, "Widget'lar"),
+    h("ol", {className: "app-wsteps"},
+      h("li", {className: "app-wstep"}, h("span", {className: "app-wstep__n", "aria-hidden": "true"}, 1),
+        h("div", {className: "app-wstep__body"}, h("span", {className: "app-wstep__t"}, "Ana ekran"), h("span", {className: "app-wstep__d"}, "Boş bir yere uzun bas, sol üstteki + ile Triplanner'ı seç; küçük, orta ya da büyük boyu ekle."))),
+      h("li", {className: "app-wstep"}, h("span", {className: "app-wstep__n", "aria-hidden": "true"}, 2),
+        h("div", {className: "app-wstep__body"}, h("span", {className: "app-wstep__t"}, "Kilit ekranı"), h("span", {className: "app-wstep__d"}, "Kilit ekranına uzun bas, Özelleştir > Kilit Ekranı, saatin altındaki alana Triplanner'ı ekle.")))),
+    h("p", {className: "body-sm app-muted", style: {margin: 0}}, "Widget yaklaşan gezini ve sıradaki ulaşımını gösterir; gezinde değişiklik olunca kendiliğinden yenilenir."));
   function setup(){
     if(st[0] === "busy") return;
     err[1](""); st[1]("busy");

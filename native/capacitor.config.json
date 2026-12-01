@@ -1,0 +1,12 @@
+{
+  "appId": "com.mirioarch.triplanner",
+  "appName": "Triplanner",
+  "webDir": "www",
+  "backgroundColor": "#0b1030",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": true,
+    "backgroundColor": "#0b1030",
+    "limitsNavigationsToAppBoundDomains": false
+  }
+}

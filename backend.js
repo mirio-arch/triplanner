@@ -67,17 +67,38 @@ function adoptSession(s){
   }
   if(!!B.session !== had) emit();
 }
+/* iPhone uygulaması (Capacitor): Google girişi Apple'ın güvenli giriş penceresinde; dönüş triplanner://login ile */
+var NATIVE = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+B.native = NATIVE;
+function nat(method, opts){ return window.Capacitor.nativePromise("TriplannerNative", method, opts || {}); }
 B.signIn = function(){
   if(!sb) return Promise.reject(new Error("Kurulum eksik"));
+  if(NATIVE){
+    return sb.auth.signInWithOAuth({provider: "google", options: {redirectTo: "triplanner://login", skipBrowserRedirect: true, queryParams: {prompt: "select_account"}}})
+      .then(function(r){ if(r.error) throw r.error; return nat("auth", {url: r.data.url, scheme: "triplanner"}); })
+      .then(function(res){
+        var u = new URL(String(res && res.url || "").replace(/^triplanner:\/\//, "https://triplanner.app/"));
+        var code = u.searchParams.get("code"), bad = u.searchParams.get("error_description") || u.searchParams.get("error");
+        if(bad) throw new Error(bad);
+        if(!code) throw new Error("Giriş tamamlanmadı");
+        return sb.auth.exchangeCodeForSession(code).then(function(r){ if(r.error) throw r.error; });
+      }, function(e){ if(e && (e.code === "cancel" || e.message === "cancel")) return; throw e; });
+  }
   return sb.auth.signInWithOAuth({provider: "google", options: {redirectTo: location.origin + location.pathname, queryParams: {prompt: "select_account"}}})
     .then(function(r){ if(r.error) throw r.error; });
 };
+/* widget'a dokununca: triplanner://trip/<gezi>/<sayfa> */
+if(NATIVE && window.Capacitor.addListener) window.Capacitor.addListener("App", "appUrlOpen", function(ev){
+  var m = /^triplanner:\/\/trip\/([A-Za-z0-9]{1,40})(?:\/([a-z]+))?/.exec(ev && ev.url || "");
+  if(m) location.hash = "#" + m[1] + "-" + (m[2] || "tarihler");
+});
 B.signOut = function(){
   var done = function(){ clearLocal(); location.replace(location.pathname); };
   if(!sb){ done(); return; }
   var out = function(){ sb.auth.signOut().then(done, done); };
-  /* çıkış yapınca bu cihaza bildirim gelmesin */
+  /* çıkış yapınca bu cihaza bildirim gelmesin; uygulamada widget da boşalsın */
   var off = B.push && B.push.supported() ? B.push.disable() : Promise.resolve();
+  if(NATIVE){ try{ localStorage.removeItem("triplanner-widget-tok"); localStorage.removeItem("triplanner-widget-cover"); }catch(e){} off = Promise.all([off, nat("clearWidget").catch(function(){})]); }
   Promise.race([off, new Promise(function(r){ setTimeout(r, 2500); })]).then(out, out);
 };
 B.start = function(onIn){
@@ -123,7 +144,7 @@ function makeDb(){
       subs.forEach(function(s){ s({metadata: {fromCache: false}, docs: docs}); });
       if(first){ var a = A(); if(a && a.route) a.route(); }
       rerender();
-      clearTimeout(B._wcov); B._wcov = setTimeout(function(){ if(B.widget) B.widget.syncCover(false); }, 2500);
+      clearTimeout(B._wcov); B._wcov = setTimeout(function(){ if(!B.widget) return; if(NATIVE) B.widget.native(); else B.widget.syncCover(false); }, 2500);
       if(B.joinedTrip) openJoined();
       if(B.openChatFor) openChatTarget();
       if(first) setTimeout(function(){ if(!B.joinedTrip && !B.openChatFor) B.maybeAskPush(); }, 1500);
@@ -446,6 +467,14 @@ B.widget = {
   savedToken: function(){ try{ return localStorage.getItem(LS_WTOK) || ""; }catch(e){ return ""; } },
   create: function(){ return wcall("widget_token_new").then(function(tok){ try{ localStorage.setItem(LS_WTOK, tok); localStorage.removeItem(LS_WCOV); }catch(e){} setTimeout(function(){ B.widget.syncCover(true); }, 300); return tok; }); },
   revoke: function(){ return wcall("widget_token_revoke").then(function(){ try{ localStorage.removeItem(LS_WTOK); localStorage.removeItem(LS_WCOV); }catch(e){} }); },
+  /* iPhone uygulamasında widget kendiliğinden bağlanır: anahtar yoksa oluşturulur, ortak alana yazılır; kapak güncellenir, widget yenilenir */
+  native: function(){
+    if(!NATIVE || !sb || !B.session) return Promise.resolve(false);
+    var tok = B.widget.savedToken();
+    return (tok ? Promise.resolve(tok) : B.widget.create()).then(function(k){
+      return nat("setWidget", {api: String(cfg.supabaseUrl || "").replace(/\/$/, ""), key: cfg.supabaseKey || "", token: k});
+    }).then(function(){ return B.widget.syncCover(false); }).then(function(){ return nat("reloadWidget"); }).then(function(){ return true; }, function(){ return false; });
+  },
   /* yaklaşan gezinin kapağı değiştiyse yeniden çizilip konur (bu cihazda widget kurulduysa) */
   syncCover: function(force){
     var tok = B.widget.savedToken(), t = upcomingTrip();
