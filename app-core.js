@@ -722,7 +722,10 @@ A.PlacePicker = function(p){
   /* ülke adı yazılınca önce ülke gelir, sonra şehirleri */
   var countries = qq ? D.COUNTRIES.filter(function(c){ return fold(c[1]).indexOf(qq) === 0 || fold(c[0]) === qq; })
       .concat(D.COUNTRIES.filter(function(c){ return fold(c[1]).indexOf(qq) > 0; })).slice(0, 6) : [];
-  var cities = qq ? D.CITIES.filter(function(x){ return fold(x[0]).indexOf(qq) > -1 || (x[2] && fold(x[2]).indexOf(qq) > -1) || (D.COUNTRY[x[1]] && fold(D.COUNTRY[x[1]][1]).indexOf(qq) === 0); }).slice(0, 30)
+  /* ada uyan şehirler önce; ülke adı yazılınca o ülkenin bütün şehirleri (Türkiye: 81 il) alfabetik gelir */
+  var byName = qq ? D.CITIES.filter(function(x){ return fold(x[0]).indexOf(qq) > -1 || (x[2] && fold(x[2]).indexOf(qq) > -1); }).slice(0, 30) : [];
+  var cities = qq ? byName.concat(D.CITIES.filter(function(x){ return byName.indexOf(x) < 0 && D.COUNTRY[x[1]] && fold(D.COUNTRY[x[1]][1]).indexOf(qq) === 0; })
+      .sort(function(a, b){ return a[0].localeCompare(b[0], "tr"); }))
     : POPULAR.map(function(n){ return D.CITIES.filter(function(x){ return x[0] === n; })[0]; }).filter(Boolean);
   function row(key, code, title, sub, on, onPick){
     return h("li", {key: key, role: "option", tabIndex: 0, "aria-selected": on ? "true" : "false", className: "tp-option app-pp__opt" + (on ? " is-on" : ""), onClick: onPick,
