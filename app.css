@@ -1413,3 +1413,13 @@ a{color:var(--foreground-secondary)}
 /* masaüstü pencereleri: düğme alanı altta sabit; içerik kayarken görünür kalır */
 .tp-dialog .app-stickyfoot{position:sticky;bottom:calc(-1 * var(--space-6));z-index:3;margin:var(--space-2) calc(-1 * var(--space-6)) calc(-1 * var(--space-6));padding:var(--space-4) var(--space-6) var(--space-6);background:var(--background-raised);border-top:1px solid var(--border-weak)}
 .tp-dialog .app-dialogfoot.app-stickyfoot{margin-top:var(--space-2)}
+/* profil: telefonda tek akış; masaüstünde solda kişi kartı, sağda ayarlar */
+.app-pcol{display:contents}
+.app-desk .app-profilepage{max-width:1080px;display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:var(--space-6) var(--space-8);align-items:start}
+.app-desk .app-profilepage::before{display:none}
+.app-desk .app-pcol{display:flex;flex-direction:column;gap:var(--space-6);min-width:0}
+.app-desk .app-pcol--me{position:sticky;top:0;isolation:isolate;overflow:hidden;padding:var(--space-8) var(--space-6) var(--space-6);border-radius:var(--radius-card);background:var(--background-raised);border:1px solid var(--border-weak);box-shadow:var(--shadow-card,0 1px 3px rgba(11,16,48,.06))}
+.app-desk .app-pcol--me::before{content:"";position:absolute;z-index:-1;inset:0 0 auto 0;height:260px;pointer-events:none;
+  background:radial-gradient(55% 45% at 28% 22%,rgba(94,224,245,.30),transparent 70%),radial-gradient(50% 45% at 76% 30%,rgba(139,92,246,.26),transparent 70%),radial-gradient(40% 30% at 50% 60%,rgba(251,191,36,.10),transparent 70%);filter:blur(6px);animation:app-glow-drift 16s var(--ease-ambient,ease-in-out) infinite alternate}
+.app-desk .app-pcol--me .app-pstat{box-shadow:none;background:var(--background)}
+@media (prefers-reduced-motion:reduce){.app-desk .app-pcol--me::before{animation:none}}

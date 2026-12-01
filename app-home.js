@@ -360,6 +360,8 @@ function ProfilePage(){
     }))) : null;
   var body = h("div", {className: "app-home app-profilepage"},
     A.isPhone ? h("a", {href: "#home", className: "app-back", onClick: back}, h(T.Icon, {name: "chevron-left", size: 20}), h("span", null, "Geri")) : null,
+    /* masaüstünde iki sütun: solda kişi kartı, sağda ayarlar; telefonda tek akış */
+    h("div", {className: "app-pcol app-pcol--me"},
     h("section", {className: "app-phero", "aria-label": "Profil"},
       h("button", {type: "button", className: "app-avatar app-avatar--xl app-phero__pic", "aria-expanded": picking[0] ? "true" : "false", "aria-label": "Profil fotoğrafını değiştir", onClick: function(){ picking[1](!picking[0]); }},
         me.avatar ? h(A.AvatarArt, {k: me.avatar}) : me.photo && !img[0] ? h("img", {src: me.photo, alt: "", referrerPolicy: "no-referrer", onError: function(){ img[1](true); }}) : (me.initials ? h("span", null, me.initials) : h(T.Icon, {name: "user", size: 32})),
@@ -370,7 +372,8 @@ function ProfilePage(){
     h("div", {className: "app-pstats"}, stats.map(function(x){
       return h("div", {key: x[0], className: "app-pstat"}, h(T.Icon, {name: x[2], size: 18}), h("strong", null, x[1]), h("span", {className: "body-sm app-muted"}, x[0]));
     })),
-    placesSec,
+    placesSec),
+    h("div", {className: "app-pcol app-pcol--set"},
     h("section", {className: "app-psec", "aria-labelledby": "ps-theme"},
       h("h2", {id: "ps-theme", className: "label app-muted"}, "Görünüm"),
       h("div", {className: "app-seg app-seg--wide", role: "radiogroup", "aria-labelledby": "ps-theme"}, opts.map(function(o){
@@ -388,7 +391,7 @@ function ProfilePage(){
         B.importFile(f).catch(function(x){ msg[1](x && x.message && !/JSON/.test(x.message) ? x.message : "Bu dosya okunamadı."); });
       }}),
       msg[0] ? h("p", {className: "body-sm tp-field__error", role: "alert", style: {margin: 0}}, msg[0]) : null) : null,
-    B && B.session ? h("div", {className: "app-plist"}, h("button", {type: "button", className: "app-prow2 is-danger", onClick: B.signOut}, h(T.Icon, {name: "lock", size: 18}), h("span", null, "Çıkış yap"))) : null);
+    B && B.session ? h("div", {className: "app-plist"}, h("button", {type: "button", className: "app-prow2 is-danger", onClick: B.signOut}, h(T.Icon, {name: "lock", size: 18}), h("span", null, "Çıkış yap"))) : null));
   var head = A.isPhone ? null : h("header", {className: "app-pagehead"},
     h("div", {style: {flex: "1 1 320px", minWidth: 0}}, h("h1", {className: "page-title", style: {margin: 0}}, "Profil")));
   return h(F, null, head, A.isPhone ? body : h("div", {className: "tp-shellbody app-body", "data-scroll": true}, body));
