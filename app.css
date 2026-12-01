@@ -1398,3 +1398,6 @@ a{color:var(--foreground-secondary)}
 .app-chatfab .app-actbtn__n{top:-2px;right:-2px;min-width:20px;height:20px;border:2px solid var(--background-shell,#0b1030)}
 @keyframes tp-chatfab-in{from{opacity:0;transform:translateY(8px) scale(.9)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.app-chatfab{animation:none;transition:none}}
+/* masaüstü: logo gezi adıyla aynı hizadan başlar */
+.app-rail{padding-top:var(--space-6)}
+.app-side__trip--grid .app-side__name{align-self:start}
