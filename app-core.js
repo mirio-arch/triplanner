@@ -319,8 +319,9 @@ function Rail(){
       var pg = A.offTrip() ? "tarihler" : S.page;
       return h(T.TripAvatar, {key: id, initials: A.markOf(t), label: t.name, color: COLORS[t.color % 6], active: !A.offTrip() && id === S.cur, href: A.href(pg, "", id)});
     }),
-    h("span", {style: {flex: 1}}),
+    /* yeni gezi düğmesi gezilerin hemen altında; profil en altta */
     h(T.IconButton, {icon: "plus", label: "Yeni gezi", variant: "rail", size: "lg", round: true, onClick: function(){ A.newTrip(); }}),
+    h("span", {style: {flex: 1}}),
     h(A.AvatarButton, {size: 44}));
 }
 /* Profil fotoğrafı (Google) ya da baş harfler; dokununca profil */
