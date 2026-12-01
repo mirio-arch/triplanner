@@ -1410,3 +1410,6 @@ a{color:var(--foreground-secondary)}
 .app-wstep__t{font:600 15px/20px var(--font-sans);color:var(--foreground)}
 .app-wstep__d{font:400 13px/18px var(--font-sans);color:var(--foreground-weak)}
 .app-wstep__body>.tp-btn{margin-top:8px}
+/* masaüstü pencereleri: düğme alanı altta sabit; içerik kayarken görünür kalır */
+.tp-dialog .app-stickyfoot{position:sticky;bottom:calc(-1 * var(--space-6));z-index:3;margin:var(--space-2) calc(-1 * var(--space-6)) calc(-1 * var(--space-6));padding:var(--space-4) var(--space-6) var(--space-6);background:var(--background-raised);border-top:1px solid var(--border-weak)}
+.tp-dialog .app-dialogfoot.app-stickyfoot{margin-top:var(--space-2)}

@@ -362,7 +362,7 @@ function IdeaAdd(p){
       primaryLabel: "Plana ekle", primaryIcon: "plus", onPrimary: save, secondaryLabel: "Vazgeç", onSecondary: ask},
     h("div", {className: "app-stack app-ffform"}, fields));
   var body = h("form", {className: "app-stack app-ffform", onSubmit: save}, fields,
-    h("div", {className: "app-row", style: {justifyContent: "flex-end"}}, h(T.Button, {variant: "ghost", onClick: ask}, "Vazgeç"), h(T.Button, {variant: "primary", icon: "plus", type: "submit"}, "Plana ekle")));
+    h("div", {className: "app-row app-stickyfoot", style: {justifyContent: "flex-end"}}, h(T.Button, {variant: "ghost", onClick: ask}, "Vazgeç"), h(T.Button, {variant: "primary", icon: "plus", type: "submit"}, "Plana ekle")));
   return h(T.Dialog, {title: "Plana ekle", description: it.title, width: "440px", onClose: ask}, body);
 }
 function Activity(){

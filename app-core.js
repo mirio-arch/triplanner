@@ -1135,7 +1135,7 @@ function Root(){
     h("div", {className: "tp-shell app-desk"}, h(Rail), h(Sidebar),
       h("main", {className: "tp-shellcard app-main"}, content)),
     /* sohbet: sağ altta yüzen düğme; panel de sağdan açılır */
-    S.dialog && S.dialog.kind === "activity" ? null : h(A.ActivityButton, {fab: true, size: 24}),
+    S.dialog ? null : h(A.ActivityButton, {fab: true, size: 24}),
     overlay, toast);
 }
 A.Root = Root;
