@@ -1065,12 +1065,12 @@ function Sidebar(){
   var c = navCounts(t);
   var sub = A.pages[S.page] && A.pages[S.page].submenu ? A.pages[S.page].submenu(t) : null;
   return h("nav", {className: "tp-onshell app-side", "aria-label": t.name + " sayfaları"},
-    h("div", {className: "app-side__trip"},
-      h("div", {style:{flex:1, minWidth:0}},
-        h("div", {className: "heading app-ellipsis"}, t.name),
-        h("div", {className: "body-sm app-weak"}, D.fmtRange(t.start, t.end) + ", " + t.days.length + " gün")),
+    /* ad ve düğmeler üst satırda, tarih alt satırda tam genişlikte */
+    h("div", {className: "app-side__trip app-side__trip--grid"},
+      h("div", {className: "heading app-side__name", title: t.name}, t.name),
       h(A.ActivityButton, {size: 18}),
-      h(T.IconButton, {icon: "settings", label: "Gezi ayarları", size: "sm", onClick: function(){ S.dialog = {kind: "trip-settings"}; A.render(); }})),
+      h(T.IconButton, {icon: "settings", label: "Gezi ayarları", size: "sm", onClick: function(){ S.dialog = {kind: "trip-settings"}; A.render(); }}),
+      h("div", {className: "body-sm app-weak app-side__dates"}, A.shortRange(t) + ", " + t.days.length + " gün")),
     h("div", {className: "app-side__nav"}, PAGES.map(function(p){
       return h(T.NavItem, {key: p, icon: A.PAGE_INFO[p].icon, label: A.PAGE_INFO[p].label, count: c[p], href: A.href(p), active: S.page === p});
     })),
