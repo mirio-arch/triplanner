@@ -29,7 +29,7 @@ npm run open
 ### 3. Xcode: imza
 1. Soldaki listede en üstteki **App** projesine, sonra **TARGETS > App**'e tıkla.
 2. **Signing & Capabilities** sekmesinde **Team** olarak Apple geliştirici hesabını seç.
-3. **Bundle Identifier**: `com.mirioarch.triplanner`. Hesabında alınmış görünürse kendine göre değiştir; o zaman aşağıdaki App Group adını da aynı şekilde değiştir.
+3. **Bundle Identifier**: `com.mirioarch.triplannerapp`. App Group adı bundan bağımsız, aşağıdaki gibi kalır.
 
 ### 4. Xcode: widget hedefi
 1. **File > New > Target…** menüsünü aç, **Widget Extension**'ı seç, **Next**'e bas.
@@ -58,7 +58,7 @@ cd native && npm run sync
 Sonra Xcode'da ▶. Widget kodu değiştiyse `native/widget/TriplannerWidget.swift` dosyasını Xcode'daki ile yeniden değiştir.
 
 ## TestFlight (kendin ve yol arkadaşların için)
-1. [App Store Connect](https://appstoreconnect.apple.com)'te **Apps > +** ile yeni uygulama aç (Bundle ID: `com.mirioarch.triplanner`).
+1. [App Store Connect](https://appstoreconnect.apple.com)'te **Apps > +** ile yeni uygulama aç (Bundle ID: `com.mirioarch.triplannerapp`).
 2. Xcode'da cihaz olarak **Any iOS Device** seç, **Product > Archive**.
 3. Açılan pencerede **Distribute App > App Store Connect > Upload**.
 4. App Store Connect > TestFlight'ta kendini ve arkadaşlarını test kullanıcısı olarak ekle.
