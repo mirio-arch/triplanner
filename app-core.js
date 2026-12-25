@@ -1037,6 +1037,56 @@ A.ContextMenu = function(p){
     })), root);
 };
 
+/* iPhone uygulaması: fotoğraf seçerken sistemin menüsü yerine kendi menümüz (çek / arşivden seç / PDF).
+   Bütün dosya alanlarında tek yerden: resim kabul eden alana dokununca menü düğmenin yanında açılır,
+   seçilenler aynı alana konur, formlar değişmeden çalışır. Tarayıcıda sistem menüsü kalır (site arşivi doğrudan açamaz). */
+(function(){
+  var C = window.Capacitor;
+  if(!C || !C.isNativePlatform || !C.isNativePlatform() || !C.isPluginAvailable || !C.isPluginAvailable("Camera") || !window.DataTransfer) return;
+  var tap = null, host = null, root = null;
+  document.addEventListener("pointerdown", function(e){ tap = e.target && e.target.closest ? e.target.closest("button,label") : null; }, true);
+  function show(menu){
+    if(!host){ host = document.createElement("div"); document.body.appendChild(host); root = ReactDOM.createRoot(host); }
+    root.render(menu);
+  }
+  function put(input, files){
+    if(!files.length) return;
+    var d = new DataTransfer(); files.slice(0, input.multiple ? 8 : 1).forEach(function(f){ d.items.add(f); });
+    input.files = d.files; input.dispatchEvent(new Event("change", {bubbles: true}));
+  }
+  function toFile(r, i){
+    return fetch(r.webPath).then(function(x){ return x.blob(); }).then(function(b){
+      return new File([b], "foto-" + (i + 1) + ".jpg", {type: /^image\//.test(b.type) ? b.type : "image/jpeg"});
+    });
+  }
+  function run(input, method, opts){
+    C.nativePromise("Camera", method, Object.assign({quality: 85, targetWidth: 1600, targetHeight: 1600}, opts)).then(function(r){
+      return Promise.all((r && r.results || (r && r.webPath ? [r] : [])).map(toFile));
+    }).then(function(fs){ put(input, fs); }, function(e){
+      var m = String(e && (e.message || e.code) || "");
+      if(/cancel/i.test(m)) return;
+      A.flash(/denied|permission|access/i.test(m) ? "İzin kapalı. Ayarlar > Triplanner'dan aç." : "Fotoğraf alınamadı.");
+    });
+  }
+  function pdf(input){
+    var f = document.createElement("input"); f.type = "file"; f.accept = "application/pdf,.pdf"; f.style.display = "none";
+    f.onchange = function(){ put(input, Array.prototype.slice.call(f.files || [])); f.remove(); };
+    document.body.appendChild(f); f.click();
+  }
+  document.addEventListener("click", function(e){
+    var input = e.target;
+    if(!input || input.tagName !== "INPUT" || input.type !== "file" || !/image/.test(input.accept || "") || input.disabled) return;
+    e.preventDefault();
+    var el = tap && tap.isConnected ? tap : (input.closest("label") || input);
+    A.haptic();
+    show(h(A.ContextMenu, {rect: el.getBoundingClientRect(), onClose: function(){ show(null); }, items: [
+      {icon: "camera", label: "Fotoğraf çek", onClick: function(){ run(input, "takePhoto"); }},
+      {icon: "gallery", label: "Arşivden seç", onClick: function(){ run(input, "chooseFromGallery", {allowMultipleSelection: !!input.multiple, limit: input.multiple ? 8 : 1}); }},
+      /pdf/.test(input.accept) ? {icon: "paperclip", label: "PDF seç", onClick: function(){ pdf(input); }} : null
+    ]}));
+  }, true);
+})();
+
 /* Uygulama logosu (vektör): koyu karo, maviden mora kenar; T, uçak izi, uçak, konum */
 var LOGO_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\" aria-hidden=\"true\" focusable=\"false\"> <defs> <linearGradient id=\"tlg-rim\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#3f7bff\"/><stop offset=\".55\" stop-color=\"#4c48f0\"/><stop offset=\"1\" stop-color=\"#9b4dff\"/></linearGradient> <radialGradient id=\"tlg-core\" cx=\".5\" cy=\".55\" r=\".62\"><stop offset=\"0\" stop-color=\"#070a2c\"/><stop offset=\".62\" stop-color=\"#0b1152\" stop-opacity=\".96\"/><stop offset=\"1\" stop-color=\"#0b1152\" stop-opacity=\"0\"/></radialGradient> <linearGradient id=\"tlg-edge\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#8fb4ff\"/><stop offset=\"1\" stop-color=\"#c79bff\"/></linearGradient> <linearGradient id=\"tlg-bar\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\".25\"><stop offset=\"0\" stop-color=\"#7fe7ff\"/><stop offset=\".45\" stop-color=\"#2f7dff\"/><stop offset=\"1\" stop-color=\"#3b3df5\"/></linearGradient> <linearGradient id=\"tlg-fold\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop offset=\"0\" stop-color=\"#6f9dff\"/><stop offset=\"1\" stop-color=\"#a68bff\"/></linearGradient> <linearGradient id=\"tlg-stem\" x1=\"0\" y1=\"0\" x2=\".3\" y2=\"1\"><stop offset=\"0\" stop-color=\"#2a4dff\"/><stop offset=\".6\" stop-color=\"#5a3df5\"/><stop offset=\"1\" stop-color=\"#a874ff\"/></linearGradient> <linearGradient id=\"tlg-trail\" x1=\"1\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\".96\"/><stop offset=\".5\" stop-color=\"#d9d5ff\" stop-opacity=\".94\"/><stop offset=\"1\" stop-color=\"#b9b3ff\" stop-opacity=\".9\"/></linearGradient> <radialGradient id=\"tlg-pglow\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\".42\"/><stop offset=\".45\" stop-color=\"#cfd8ff\" stop-opacity=\".16\"/><stop offset=\"1\" stop-color=\"#cfd8ff\" stop-opacity=\"0\"/></radialGradient> </defs> <rect width=\"1024\" height=\"1024\" rx=\"232\" fill=\"url(#tlg-rim)\"/> <rect width=\"1024\" height=\"1024\" rx=\"232\" fill=\"url(#tlg-core)\"/> <rect x=\"5\" y=\"5\" width=\"1014\" height=\"1014\" rx=\"227\" fill=\"none\" stroke=\"url(#tlg-edge)\" stroke-width=\"8\" opacity=\".55\"/> <g transform=\"translate(512 512) scale(1.0) translate(-512 -512)\"> <path class=\"tl-bar\" d=\"M155 423 L134 396 Q126 386 132 374 L197 252 Q204 240 218 240 L690 240 Q728 242 727 278 Q722 320 690 342 Q640 372 583 380 Z\" fill=\"url(#tlg-bar)\"/> <path class=\"tl-bar\" d=\"M470 240 L690 240 Q728 242 727 278 Q722 320 690 342 Q640 372 583 380 C562 330 540 252 470 240 Z\" fill=\"url(#tlg-fold)\" opacity=\".9\"/> <path class=\"tl-stem\" d=\"M381 401 L572 384 L570 806 Q569 836 543 828 L362 724 Q331 706 334 678 Z\" fill=\"url(#tlg-stem)\"/> <path class=\"tl-trail\" d=\"M806 316 C720 395 580 452 480 492 C395 527 345 585 348 645 C351 705 405 745 470 780 L548 826 L560 800 L495 760 C440 728 395 695 393 645 C391 595 425 560 495 532 C600 490 735 425 810 322 Z\" fill=\"url(#tlg-trail)\"/> <path class=\"tl-pin\" fill-rule=\"evenodd\" fill=\"#ffffff\" d=\"M486 718 C474 702 440 664 440 640 A46 46 0 1 1 532 640 C532 664 498 702 486 718 Z M486 622 A18 18 0 1 0 486.01 622 Z\"/> <g class=\"tl-plane\" transform=\"translate(808 319) rotate(-50)\"><circle cx=\"92\" r=\"130\" fill=\"url(#tlg-pglow)\"/><path transform=\"scale(1.3)\" fill=\"#ffffff\" d=\"M138 0 C138 -6 132 -8 126 -8 L84 -8 L50 -55 L35 -55 L55 -8 L22 -8 L9 -28 L-1 -28 L7 -5 L7 5 L-1 28 L9 28 L22 8 L55 8 L35 55 L50 55 L84 8 L126 8 C132 8 138 6 138 0 Z\"/></g> </g> </svg>";
 A.LogoMark = function(p){ var sz = p.size || 40; return h("span", {className: "app-logo" + (p.className ? " " + p.className : ""), style: {width: sz, height: sz}, dangerouslySetInnerHTML: {__html: LOGO_SVG}}); };

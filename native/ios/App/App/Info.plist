@@ -35,6 +35,8 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Harcama fişi ya da gezi fotoğrafı çekmek için kamerayı kullanır.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Çektiğin fotoğrafı fotoğraf arşivine kaydetmek için.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Gezine fotoğraf eklemek için fotoğraflarını seçmene izin verir.</string>
 	<key>LSRequiresIPhoneOS</key>
